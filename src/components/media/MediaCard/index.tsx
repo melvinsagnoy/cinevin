@@ -1,24 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import {
-  Play,
-  Plus,
-  Check,
-  ThumbsUp,
-  ChevronDown,
-  Volume2,
-} from 'lucide-react'
+import { Play, Plus, Check } from 'lucide-react'
 import { MediaItem } from '@/types/media'
-import {
-  getPosterUrl,
-  getBackdropUrl,
-  formatYear,
-  formatRuntime,
-} from '@/lib/utils/helpers'
-import { Rating } from '@/components/ui/Rating'
 import { useMyList } from '@/hooks/useMyList'
 import { cn } from '@/lib/utils/cn'
 
@@ -29,37 +14,20 @@ interface MediaCardProps {
   index?: number
 }
 
-type PanelAlign = 'left' | 'center' | 'right'
-
 export function MediaCard({
   item,
   size = 'medium',
   className,
   index = 0,
 }: MediaCardProps) {
-  const [isHovered, setIsHovered] = useState(false)
-  const [panelAlign, setPanelAlign] = useState<PanelAlign>('center')
-  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null)
-  const leaveTimerRef = useRef<NodeJS.Timeout | null>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
   const { isInList, toggle } = useMyList()
+  const inList = isInList(item.id, item.mediaType)
+  const title = item.title || 'Unknown Title'
+  const date = item.releaseDate || item.firstAirDate
 
   const posterUrl = item.posterPath
     ? `https://image.tmdb.org/t/p/${size === 'large' ? 'w500' : 'w342'}${item.posterPath}`
     : null
-
-  const backdropUrl = item.backdropPath
-    ? getBackdropUrl(item.backdropPath, 'medium')
-    : null
-
-  const year = item.releaseDate
-    ? formatYear(item.releaseDate)
-    : item.firstAirDate
-    ? formatYear(item.firstAirDate)
-    : null
-
-  const title = item.title || 'Unknown Title'
-  const inList = isInList(item.id, item.mediaType)
 
   const detailsHref =
     item.mediaType === 'movie' ? `/movies/${item.id}` : `/tv/${item.id}`
@@ -69,253 +37,55 @@ export function MediaCard({
       ? `/watch/movie/${item.id}`
       : `/watch/tv/${item.id}?season=1&episode=1`
 
-  // Determine panel alignment based on card position in viewport
-  const detectAlignment = useCallback(() => {
-    if (!cardRef.current) return
-    const rect = cardRef.current.getBoundingClientRect()
-    const viewportWidth = window.innerWidth
-    const panelWidth = 340
-    const panelHalf = panelWidth / 2
-
-    // Card's center X
-    const cardCenterX = rect.left + rect.width / 2
-
-    // Would the centered panel go off-screen?
-    if (cardCenterX - panelHalf < 16) {
-      setPanelAlign('left')
-    } else if (cardCenterX + panelHalf > viewportWidth - 16) {
-      setPanelAlign('right')
-    } else {
-      setPanelAlign('center')
-    }
-  }, [])
-
-  const handleMouseEnter = () => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
-    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
-    hoverTimerRef.current = setTimeout(() => {
-      detectAlignment()
-      setIsHovered(true)
-    }, 400)
-  }
-
-  const handleMouseLeave = () => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
-    leaveTimerRef.current = setTimeout(() => setIsHovered(false), 200)
-  }
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
-      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
-    }
-  }, [])
-
-  const handleMyList = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    toggle({
-      tmdbId: item.id,
-      mediaType: item.mediaType,
-      title: item.title,
-      posterPath: item.posterPath,
-      releaseYear: year ? parseInt(year) : undefined,
-    })
-  }
-
-  // Position classes based on alignment
-  const panelPositionClass =
-    panelAlign === 'left'
-      ? 'left-0'
-      : panelAlign === 'right'
-      ? 'right-0'
-      : 'left-1/2 -translate-x-1/2'
-
   return (
     <div
-      ref={cardRef}
-      className={cn(
-        'hover-card-wrapper relative fade-in',
-        isHovered && 'is-hovered',
-        className
-      )}
+      className={cn('group fade-in relative overflow-hidden rounded-md bg-cinevin-surface', className)}
       style={{ animationDelay: `${index * 40}ms` }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
-      {/* Default card */}
-      <Link
-        href={detailsHref}
-        className="block overflow-hidden rounded-md"
-        aria-hidden={isHovered}
-      >
-        <div className="relative" style={{ aspectRatio: '2/3' }}>
-          {posterUrl ? (
-            <Image
-              src={posterUrl}
-              alt={title}
-              fill
-              sizes="200px"
-              className="object-cover"
-              loading="lazy"
-              quality={80}
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
-              <svg
-                className="h-12 w-12 text-cinevin-text-dim"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
-                />
-              </svg>
-            </div>
-          )}
-        </div>
+      <Link href={detailsHref} className="relative block aspect-[2/3] w-full">
+        {posterUrl ? (
+          <Image
+            src={posterUrl}
+            alt={title}
+            fill
+            sizes="200px"
+            className="object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-110"
+          />
+        ) : (
+          <span className="flex h-full items-center justify-center p-2 text-center text-xs text-white">
+            {title}
+          </span>
+        )}
       </Link>
 
-      {/* Hover panel — Netflix style, centered by default */}
-      {isHovered && (
-        <div
-          className={cn(
-            'hover-card-panel absolute top-0',
-            panelPositionClass
-          )}
-          style={{ width: '340px' }}
-        >
-          {/* Landscape image */}
-          <Link href={detailsHref} className="block">
-            <div className="relative aspect-video w-full bg-cinevin-surface">
-              {backdropUrl ? (
-                <Image
-                  src={backdropUrl}
-                  alt={title}
-                  fill
-                  sizes="340px"
-                  className="object-cover"
-                  quality={85}
-                />
-              ) : posterUrl ? (
-                <Image
-                  src={posterUrl}
-                  alt={title}
-                  fill
-                  sizes="340px"
-                  className="object-cover"
-                  quality={85}
-                />
-              ) : null}
-
-              {/* Red C logo top-left */}
-              <div className="absolute left-3 top-3 text-2xl font-black text-cinevin-red drop-shadow-lg">
-                C
-              </div>
-
-              {/* Volume icon top-right */}
-              <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/40 text-white backdrop-blur-sm">
-                <Volume2 className="h-4 w-4" />
-              </div>
-
-              {/* Bottom fade */}
-              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#141414] via-[#141414]/60 to-transparent" />
-            </div>
+      {/* Shows on mouse hover only, so phones just tap the card */}
+      <div className="pointer-events-none invisible absolute inset-0 flex flex-col justify-end gap-2 bg-gradient-to-t from-black/95 via-black/40 to-transparent p-3 opacity-0 transition-all duration-300 [@media(hover:hover)]:group-hover:visible [@media(hover:hover)]:group-hover:opacity-100">
+        <p className="truncate text-sm font-semibold text-white">{title}</p>
+        <div className="flex gap-2">
+          <Link
+            href={watchHref}
+            aria-label="Play"
+            className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-black"
+          >
+            <Play className="h-4 w-4 fill-black" />
           </Link>
-
-          {/* Info & Buttons */}
-          <div className="space-y-3 bg-[#141414] p-4">
-            {/* Action row */}
-            <div className="flex items-center gap-2">
-              <Link
-                href={watchHref}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/90"
-                aria-label="Play"
-              >
-                <Play className="h-4 w-4 fill-black" strokeWidth={0} />
-              </Link>
-
-              <button
-                onClick={handleMyList}
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-full border-2 transition',
-                  inList
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/60 bg-black/40 text-white hover:border-white'
-                )}
-                aria-label={inList ? 'Remove from My List' : 'Add to My List'}
-              >
-                {inList ? (
-                  <Check className="h-4 w-4" strokeWidth={3} />
-                ) : (
-                  <Plus className="h-4 w-4" strokeWidth={2.5} />
-                )}
-              </button>
-
-              <button
-                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
-                aria-label="Like"
-              >
-                <ThumbsUp className="h-4 w-4" />
-              </button>
-
-              <Link
-                href={detailsHref}
-                className="ml-auto flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
-                aria-label="More Info"
-              >
-                <ChevronDown className="h-4 w-4" />
-              </Link>
-            </div>
-
-            {/* Episode info (TV) */}
-            {item.mediaType === 'tv' && (
-              <p className="text-xs text-white/90">
-                <span className="font-semibold">S1:E1</span>{' '}
-                <span className="text-white/70">"Episode 1"</span>
-              </p>
-            )}
-
-            {/* Metadata */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded border border-white/40 px-1.5 py-0.5 font-semibold text-white/90">
-                13+
-              </span>
-              {year && (
-                <span className="font-semibold text-white/90">{year}</span>
-              )}
-              {item.mediaType === 'movie' && item.runtime && (
-                <span className="font-semibold text-white/90">
-                  {formatRuntime(item.runtime)}
-                </span>
-              )}
-              <Rating rating={item.voteAverage} size="sm" showValue={false} />
-            </div>
-
-            {/* Title */}
-            <p className="text-sm font-semibold text-white">{title}</p>
-
-            {/* Genres */}
-            {item.genres && item.genres.length > 0 && (
-              <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs">
-                {item.genres.slice(0, 3).map((genre, idx) => (
-                  <span
-                    key={genre.id}
-                    className="flex items-center gap-2 text-white/80"
-                  >
-                    {idx > 0 && <span className="text-white/40">•</span>}
-                    {genre.name}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          <button
+            onClick={() =>
+              toggle({
+                tmdbId: item.id,
+                mediaType: item.mediaType,
+                title: item.title,
+                posterPath: item.posterPath,
+                releaseYear: date ? new Date(date).getFullYear() : undefined,
+              })
+            }
+            aria-label={inList ? 'Remove from My List' : 'Add to My List'}
+            className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/70 bg-black/60 text-white"
+          >
+            {inList ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          </button>
         </div>
-      )}
+      </div>
     </div>
   )
 }

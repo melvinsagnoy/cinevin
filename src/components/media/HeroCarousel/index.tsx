@@ -7,7 +7,6 @@ import { Volume2, Play, Info } from 'lucide-react'
 import { MediaItem } from '@/types/media'
 import {
   getBackdropUrl,
-  getPosterUrl,
   formatRuntime,
   formatYear,
   truncateText,
@@ -28,17 +27,10 @@ export function HeroCarousel({
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [muted, setMuted] = useState(true)
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const touchStartX = useRef<number | null>(null)
 
   const slides = items.slice(0, 5) // max 5 featured
   const activeItem = slides[activeIndex]
-
-  const goTo = useCallback(
-    (index: number) => {
-      setActiveIndex(index)
-    },
-    []
-  )
 
   const goNext = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % slides.length)
@@ -51,12 +43,8 @@ export function HeroCarousel({
   // Auto-rotate
   useEffect(() => {
     if (autoRotateInterval <= 0 || isPaused || slides.length <= 1) return
-
-    timerRef.current = setInterval(goNext, autoRotateInterval)
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
+    const timer = setInterval(goNext, autoRotateInterval)
+    return () => clearInterval(timer)
   }, [autoRotateInterval, isPaused, goNext, slides.length, activeIndex])
 
   // Keyboard nav
@@ -72,9 +60,6 @@ export function HeroCarousel({
   if (!activeItem) return null
 
   const mediaType = activeItem.mediaType
-  const backdropUrl = activeItem.backdropPath
-    ? getBackdropUrl(activeItem.backdropPath)
-    : null
 
   const year = activeItem.releaseDate
     ? formatYear(activeItem.releaseDate)
@@ -88,177 +73,141 @@ export function HeroCarousel({
       : `/watch/tv/${activeItem.id}?season=1&episode=1`
 
   const detailsHref =
-    mediaType === 'movie'
-      ? `/movies/${activeItem.id}`
-      : `/tv/${activeItem.id}`
+    mediaType === 'movie' ? `/movies/${activeItem.id}` : `/tv/${activeItem.id}`
 
   return (
-    <div className="relative w-full px-4 pt-4 md:px-8 md:pt-6">
-      {/* Outer rounded card */}
-      <div
-        className="relative w-full overflow-hidden rounded-2xl"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Featured movies and TV shows"
-      >
-        {/* Slides — stacked, only active is visible */}
-        {slides.map((item, idx) => {
-          const isActive = idx === activeIndex
-          const bgUrl = item.backdropPath
-            ? getBackdropUrl(item.backdropPath)
-            : null
+    <div
+      className="relative h-[72vh] min-h-[460px] w-full overflow-hidden md:h-[82vh]"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches[0].clientX
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX.current === null) return
+        const distance = e.changedTouches[0].clientX - touchStartX.current
+        touchStartX.current = null
+        if (distance < -50) goNext()
+        if (distance > 50) goPrev()
+      }}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured movies and TV shows"
+    >
+      {/* Slides — stacked, only active is visible */}
+      {slides.map((item, idx) => {
+        const isActive = idx === activeIndex
+        const bgUrl = item.backdropPath ? getBackdropUrl(item.backdropPath) : null
 
-          return (
-            <div
-              key={`${item.mediaType}-${item.id}`}
-              className={cn(
-                'transition-opacity duration-700',
-                isActive
-                  ? 'opacity-100 z-10'
-                  : 'pointer-events-none opacity-0 absolute inset-0 z-0'
-              )}
-              aria-hidden={!isActive}
-            >
-              <div className="relative aspect-[16/9] w-full md:aspect-[21/9] lg:aspect-[2.4/1]">
-                {bgUrl ? (
-                  <Image
-                    src={bgUrl}
-                    alt={item.title}
-                    fill
-                    sizes="100vw"
-                    className="object-cover"
-                    priority={idx === 0}
-                    quality={90}
-                  />
-                ) : (
-                  <div className="h-full w-full bg-gradient-to-br from-cinevin-surface to-cinevin-dark" />
-                )}
-
-                {/* Gradient overlays */}
-                <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent" />
-              </div>
-            </div>
-          )
-        })}
-
-        {/* Audio toggle — top right */}
-        <button
-          onClick={(e) => {
-            e.preventDefault()
-            setMuted(!muted)
-          }}
-          className="absolute right-6 top-6 z-30 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-black/60"
-          aria-label={muted ? 'Unmute' : 'Mute'}
-        >
-          <Volume2
-            className={cn('h-5 w-5', muted ? 'opacity-40' : 'opacity-100')}
-          />
-        </button>
-
-        {/* Content — pointer-events-none wrapper so it doesn't block slide stacking */}
-        <div className="absolute inset-x-0 bottom-0 z-20 p-6 md:p-12 lg:p-16">
-          <div className="max-w-3xl space-y-4 md:space-y-5">
-            {/* Title (animated per slide) */}
-            <h1
-              key={`title-${activeItem.id}`}
-              className="text-shadow-xl animate-fade-in text-4xl font-black leading-tight tracking-tight text-white md:text-6xl lg:text-7xl"
-            >
-              {activeItem.title}
-            </h1>
-
-            {activeItem.tagline && (
-              <p className="text-shadow animate-fade-in text-sm text-zinc-300 md:text-base lg:text-lg">
-                {activeItem.tagline}
-              </p>
+        return (
+          <div
+            key={`${item.mediaType}-${item.id}`}
+            className={cn(
+              'absolute inset-0 transition-opacity duration-1000',
+              isActive ? 'opacity-100' : 'opacity-0'
             )}
+            aria-hidden={!isActive}
+          >
+            {bgUrl ? (
+              <Image
+                src={bgUrl}
+                alt={item.title}
+                fill
+                sizes="100vw"
+                className="object-cover object-top"
+                priority={idx === 0}
+                quality={90}
+              />
+            ) : (
+              <div className="h-full w-full bg-cinevin-surface" />
+            )}
+          </div>
+        )
+      })}
 
-            {/* Metadata */}
-            <div className="text-shadow flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white md:text-base">
-              <span className="font-semibold">
-                {mediaType === 'movie' ? 'Movie' : 'TV Show'}
-              </span>
+      {/* Gradients: darken the left side and blend into the page */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-cinevin-dark via-cinevin-dark/60 to-transparent" />
 
-              {activeItem.genres?.slice(0, 2).map((genre) => (
-                <span key={genre.id}>
-                  <span className="mr-3 text-zinc-400">·</span>
-                  {genre.name}
-                </span>
-              ))}
+      {/* Audio toggle */}
+      <button
+        onClick={() => setMuted(!muted)}
+        className="absolute right-4 top-20 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-black/30 text-white backdrop-blur-sm transition hover:bg-black/60 md:right-[4%] md:top-24"
+        aria-label={muted ? 'Unmute' : 'Mute'}
+      >
+        <Volume2 className={cn('h-5 w-5', muted ? 'opacity-40' : 'opacity-100')} />
+      </button>
 
-              {year && (
-                <span>
-                  <span className="mr-3 text-zinc-400">·</span>
-                  {year}
-                </span>
-              )}
+      {/* Content */}
+      <div className="absolute inset-x-0 bottom-0 z-20 px-4 pb-14 md:px-[4%] md:pb-20">
+        <div key={activeItem.id} className="max-w-2xl animate-fade-in space-y-3 md:space-y-4">
+          <h1 className="text-shadow-xl line-clamp-2 text-4xl font-black leading-[1.05] tracking-tight text-white md:text-6xl lg:text-7xl">
+            {activeItem.title}
+          </h1>
 
-              {mediaType === 'movie' && activeItem.runtime && (
-                <span>
-                  <span className="mr-3 text-zinc-400">·</span>
-                  {formatRuntime(activeItem.runtime)}
-                </span>
-              )}
-
-              <span>
-                <span className="mr-3 text-zinc-400">·</span>
-                <Rating
-                  rating={activeItem.voteAverage}
-                  size="sm"
-                  showValue={false}
-                />
-              </span>
-            </div>
-
-            {/* Description */}
-            <p className="hidden max-w-2xl text-shadow text-sm text-zinc-200 md:block md:text-base lg:text-lg">
-              {truncateText(activeItem.overview, 220)}
+          {activeItem.tagline && (
+            <p className="text-shadow text-sm italic text-zinc-300 md:text-base">
+              {activeItem.tagline}
             </p>
+          )}
 
-            {/* Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href={watchHref}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-base font-bold text-black transition-all duration-200 hover:bg-white/90 hover:scale-[1.03] active:scale-95"
-              >
-                <Play className="h-6 w-6 fill-black" strokeWidth={0} />
-                Play
-              </Link>
+          {/* Metadata */}
+          <div className="text-shadow flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-200">
+            <span className="rounded bg-cinevin-red px-2 py-0.5 text-xs font-bold uppercase text-white">
+              {mediaType === 'movie' ? 'Movie' : 'TV Show'}
+            </span>
+            {year && <span className="font-semibold">{year}</span>}
+            {mediaType === 'movie' && activeItem.runtime && (
+              <span>{formatRuntime(activeItem.runtime)}</span>
+            )}
+            {activeItem.genres?.slice(0, 2).map((genre) => (
+              <span key={genre.id}>{genre.name}</span>
+            ))}
+            <Rating rating={activeItem.voteAverage} size="sm" showValue={false} />
+          </div>
 
-              <Link
-                href={detailsHref}
-                className="inline-flex items-center gap-2 rounded-full bg-white/25 px-7 py-3 text-base font-bold text-white backdrop-blur-md transition-all duration-200 hover:bg-white/35 hover:scale-[1.03] active:scale-95"
-              >
-                <Info className="h-6 w-6" />
-                More Info
-              </Link>
-            </div>
+          {/* Description */}
+          <p className="text-shadow line-clamp-3 hidden text-base leading-relaxed text-zinc-200 md:block">
+            {truncateText(activeItem.overview, 220)}
+          </p>
+
+          {/* Buttons */}
+          <div className="flex items-center gap-3 pt-2">
+            <Link
+              href={watchHref}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-white px-7 py-3 font-bold text-black transition hover:bg-white/80 active:scale-95 sm:flex-none"
+            >
+              <Play className="h-5 w-5 fill-black" strokeWidth={0} />
+              Play
+            </Link>
+            <Link
+              href={detailsHref}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-white/20 px-7 py-3 font-bold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95 sm:flex-none"
+            >
+              <Info className="h-5 w-5" />
+              More Info
+            </Link>
           </div>
         </div>
-
-        {/* Slide indicators — bottom center */}
-        {slides.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 gap-2">
-            {slides.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => goTo(idx)}
-                className={cn(
-                  'h-1.5 rounded-full transition-all duration-300',
-                  idx === activeIndex
-                    ? 'w-8 bg-white'
-                    : 'w-1.5 bg-white/40 hover:bg-white/70'
-                )}
-                aria-label={`Go to slide ${idx + 1}`}
-                aria-current={idx === activeIndex}
-              />
-            ))}
-          </div>
-        )}
       </div>
+
+      {/* Slide indicators */}
+      {slides.length > 1 && (
+        <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 gap-2 md:bottom-20 md:left-auto md:right-[4%] md:translate-x-0">
+          {slides.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => setActiveIndex(idx)}
+              className={cn(
+                'h-1.5 rounded-full transition-all duration-300',
+                idx === activeIndex ? 'w-8 bg-white' : 'w-3 bg-white/40 hover:bg-white/70'
+              )}
+              aria-label={`Go to slide ${idx + 1}`}
+              aria-current={idx === activeIndex}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

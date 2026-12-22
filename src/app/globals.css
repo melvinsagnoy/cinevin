@@ -415,3 +415,36 @@ body {
 .hover-card-wrapper:hover {
   z-index: 50;
 }
+
+/* ============================================
+   PREMIUM PRESS FEEDBACK (mouse + touch)
+   ============================================ */
+
+button,
+a,
+[role='button'],
+summary,
+select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button,
+a,
+[role='button'],
+summary {
+  transition: scale 0.15s ease, filter 0.15s ease;
+}
+
+button:active:not(:disabled),
+a:active,
+[role='button']:active,
+summary:active {
+  scale: 0.95;
+  filter: brightness(0.75);
+}
+
+::selection {
+  background: var(--cinevin-red);
+  color: #fff;
+}

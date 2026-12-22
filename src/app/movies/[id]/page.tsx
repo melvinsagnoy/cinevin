@@ -2,11 +2,12 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { tmdbClient } from '@/lib/tmdb/client'
-import { getBackdropUrl, getPosterUrl, formatDate, formatRuntime, truncateText } from '@/lib/utils/helpers'
+import { getBackdropUrl, getPosterUrl, formatDate, formatRuntime } from '@/lib/utils/helpers'
 import { Button } from '@/components/ui/Button'
 import { Rating } from '@/components/ui/Rating'
 import { GenreBadge } from '@/components/ui/GenreBadge'
 import { MyListButton } from '@/components/ui/MyListButton'
+import { TrailerButton } from '@/components/ui/TrailerButton'
 import { MediaRow } from '@/components/media/MediaRow'
 import { convertToMediaItem } from '@/lib/utils/converters'
 
@@ -45,10 +46,11 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
   }
 
   try {
-    const [movie, credits, similar] = await Promise.all([
+    const [movie, credits, similar, videos] = await Promise.all([
       tmdbClient.getMovieDetails(id),
       tmdbClient.getMovieCredits(id),
       tmdbClient.getMovieSimilar(id),
+      tmdbClient.getMovieVideos(id).catch(() => ({ results: [] as any[] })),
     ])
 
     const backdropUrl = getBackdropUrl(movie.backdrop_path)
@@ -56,19 +58,16 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
     const director = credits.crew.find((person: any) => person.job === 'Director')
     const cast = credits.cast.slice(0, 10)
     const similarItems = similar.results.map(convertToMediaItem)
+    const trailer = videos.results.find(
+      (video: any) => video.site === 'YouTube' && video.type === 'Trailer'
+    )
 
     return (
       <div className="min-h-screen bg-[#141414] pt-16">
         {/* Backdrop */}
         <div className="relative h-[50vh] w-full overflow-hidden">
           {backdropUrl ? (
-            <Image
-              src={backdropUrl}
-              alt={movie.title}
-              fill
-              className="object-cover"
-              priority
-            />
+            <Image src={backdropUrl} alt={movie.title} fill className="object-cover" priority />
           ) : (
             <div className="h-full w-full bg-gradient-to-b from-zinc-800 to-zinc-900" />
           )}
@@ -82,13 +81,7 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
             <div className="hidden md:block">
               <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg shadow-2xl">
                 {posterUrl ? (
-                  <Image
-                    src={posterUrl}
-                    alt={movie.title}
-                    fill
-                    className="object-cover"
-                    priority
-                  />
+                  <Image src={posterUrl} alt={movie.title} fill className="object-cover" priority />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-[#1a1a1a]">
                     <svg className="h-20 w-20 text-[#808080]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -105,13 +98,7 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
               <div className="block md:hidden">
                 <div className="relative aspect-[2/3] w-32 overflow-hidden rounded-lg shadow-2xl">
                   {posterUrl ? (
-                    <Image
-                      src={posterUrl}
-                      alt={movie.title}
-                      fill
-                      className="object-cover"
-                      priority
-                    />
+                    <Image src={posterUrl} alt={movie.title} fill className="object-cover" priority />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-[#1a1a1a]">
                       <svg className="h-12 w-12 text-[#808080]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -156,7 +143,9 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
                     Play
                   </Button>
                 </Link>
-                
+
+                {trailer && <TrailerButton videoKey={trailer.key} />}
+
                 <MyListButton
                   tmdbId={movie.id}
                   mediaType="movie"

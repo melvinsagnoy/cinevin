@@ -1,0 +1,4258 @@
+﻿
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\about\page.tsx =====
+import Link from 'next/link'
+
+export const metadata = {
+  title: 'About â€” Cinevin',
+  description: 'Learn about Cinevin - your premier destination for streaming movies and TV shows.',
+}
+
+export default function AboutPage() {
+  return (
+    <div className="min-h-screen bg-[#141414] pt-16">
+      <div className="container-netflix py-12">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-4xl font-bold text-white mb-6">About Cinevin</h1>
+          
+          <div className="space-y-6 text-[#b3b3b3]">
+            <p className="text-lg">
+              Welcome to <span className="text-white font-semibold">Cinevin</span> - your premier destination for discovering and streaming movies and TV shows.
+            </p>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">Our Mission</h2>
+              <p>
+                Cinevin is designed to help you discover new content, create personalized watchlists, 
+                and enjoy a seamless streaming experience. We believe in making entertainment accessible 
+                and enjoyable for everyone.
+              </p>
+            </div>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">How It Works</h2>
+              <ul className="space-y-3 list-disc list-inside">
+                <li><span className="text-white">Browse:</span> Explore our extensive collection of movies and TV shows</li>
+                <li><span className="text-white">Discover:</span> Find new content through trending, popular, and top-rated sections</li>
+                <li><span className="text-white">Save:</span> Create your personal watchlist with the "Add to List" feature</li>
+                <li><span className="text-white">Watch:</span> Stream content through our integrated video players</li>
+              </ul>
+            </div>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">Data Sources</h2>
+              <p className="mb-2">
+                Cinevin uses the <span className="text-white">TMDB API</span> (The Movie Database) for all movie and TV show metadata.
+              </p>
+            </div>
+
+            <div className="flex gap-4 pt-4">
+              <Link href="/privacy">
+                <span className="text-[#E50914] hover:underline">Privacy Policy</span>
+              </Link>
+              <span className="text-[#808080]">|</span>
+              <Link href="/terms">
+                <span className="text-[#E50914] hover:underline">Terms of Service</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\browse-languages\page.tsx =====
+import { Suspense } from 'react'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { MediaCard } from '@/components/media/MediaCard'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { CardSkeleton } from '@/components/ui/Skeleton'
+import { MediaItem } from '@/types/media'
+import { languages } from '@/config/navigation'
+import { LanguageSelect } from '@/components/browse/LanguageSelect'
+import Link from 'next/link'
+
+export const revalidate = 3600
+export const dynamic = 'force-dynamic'
+
+interface BrowseLanguagesPageProps {
+  searchParams: {
+    lang?: string
+    tab?: string
+  }
+}
+
+function LanguagesLoading() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <CardSkeleton key={i} />
+      ))}
+    </div>
+  )
+}
+
+export default async function BrowseLanguagesPage({
+  searchParams,
+}: BrowseLanguagesPageProps) {
+  const selectedLanguage = searchParams.lang || 'en'
+  const activeTab = (searchParams.tab as 'movies' | 'tv') || 'movies'
+
+  try {
+    const [movieData, tvData] = await Promise.all([
+      tmdbClient.discoverMovies({
+        with_original_language: selectedLanguage,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }),
+      tmdbClient.discoverTV({
+        with_original_language: selectedLanguage,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }),
+    ])
+
+    const movies: MediaItem[] = movieData.results.map(convertToMediaItem)
+    const tvShows: MediaItem[] = tvData.results.map(convertToMediaItem)
+    const languageName =
+      languages.find((l) => l.code === selectedLanguage)?.name || 'Unknown'
+
+    const displayItems = activeTab === 'movies' ? movies : tvShows
+
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        <div className="container-cinevin py-8">
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-3xl font-bold text-white">
+              Browse by Languages
+            </h1>
+
+            <LanguageSelect defaultValue={selectedLanguage} />
+          </div>
+
+          <p className="mb-6 text-sm text-cinevin-text-dim">
+            Showing {activeTab === 'movies' ? 'movies' : 'TV shows'} in{' '}
+            <span className="font-medium text-white">{languageName}</span>
+          </p>
+
+          {/* Tabs â€” use Links, no forms, no client handlers */}
+          <div className="mb-6 flex gap-4 border-b border-white/10">
+            <Link
+              href={`/browse-languages?lang=${selectedLanguage}&tab=movies`}
+              className={`pb-3 px-2 text-sm font-medium transition ${
+                activeTab === 'movies'
+                  ? 'border-b-2 border-cinevin-red text-white'
+                  : 'text-cinevin-text-dim hover:text-white'
+              }`}
+            >
+              Movies ({movies.length})
+            </Link>
+            <Link
+              href={`/browse-languages?lang=${selectedLanguage}&tab=tv`}
+              className={`pb-3 px-2 text-sm font-medium transition ${
+                activeTab === 'tv'
+                  ? 'border-b-2 border-cinevin-red text-white'
+                  : 'text-cinevin-text-dim hover:text-white'
+              }`}
+            >
+              TV Shows ({tvShows.length})
+            </Link>
+          </div>
+
+          <Suspense fallback={<LanguagesLoading />}>
+            {displayItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16">
+                <p className="text-cinevin-text-dim">
+                  No content found in {languageName}.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {displayItems.map((item) => (
+                  <MediaCard
+                    key={`${item.mediaType}-${item.id}`}
+                    item={item}
+                  />
+                ))}
+              </div>
+            )}
+          </Suspense>
+        </div>
+      </div>
+    )
+  } catch (error) {
+    console.error('Browse languages error:', error)
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        <div className="container-cinevin py-8">
+          <h1 className="mb-8 text-3xl font-bold text-white">
+            Browse by Languages
+          </h1>
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="mb-4 text-cinevin-text-dim">
+              Failed to load content. Please try again.
+            </p>
+            <Link
+              href="/browse-languages"
+              className="rounded bg-cinevin-red px-4 py-2 text-white transition hover:bg-cinevin-red-hover"
+            >
+              Retry
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\genres\[id]\page.tsx =====
+import { Suspense } from 'react'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { MediaCard } from '@/components/media/MediaCard'
+import { CardSkeleton } from '@/components/ui/Skeleton'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { MediaItem } from '@/types/media'
+import { genres } from '@/config/navigation'
+import { ArrowLeft } from 'lucide-react'
+
+export const revalidate = 3600
+
+interface GenrePageProps {
+  params: { id: string }
+  searchParams: { type?: string }
+}
+
+/**
+ * Find the matching genre in the OTHER media type list by name.
+ * Example: "Action" (movie id 28) â†’ "Action & Adventure" (tv id 10759)
+ */
+function findMatchingGenreId(
+  name: string,
+  targetList: readonly { id: number; name: string }[]
+): number | null {
+  // Direct name match
+  const exact = targetList.find((g) => g.name === name)
+  if (exact) return exact.id
+
+  // Partial match (e.g. "Action" matches "Action & Adventure")
+  const firstWord = name.split(/[\s&]+/)[0].toLowerCase()
+  const partial = targetList.find((g) =>
+    g.name.toLowerCase().startsWith(firstWord)
+  )
+  return partial ? partial.id : null
+}
+
+export async function generateMetadata({ params, searchParams }: GenrePageProps) {
+  const genreId = parseInt(params.id)
+  const type = searchParams.type === 'tv' ? 'tv' : 'movie'
+  const list = type === 'movie' ? genres.movie : genres.tv
+  const genre = list.find((g) => g.id === genreId)
+
+  return {
+    title: genre ? `${genre.name} â€” Cinevin` : 'Genre â€” Cinevin',
+  }
+}
+
+function GenreLoading() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {Array.from({ length: 18 }).map((_, i) => (
+        <CardSkeleton key={i} />
+      ))}
+    </div>
+  )
+}
+
+async function GenreResults({
+  genreId,
+  type,
+}: {
+  genreId: number
+  type: 'movie' | 'tv'
+}) {
+  try {
+    const data =
+      type === 'movie'
+        ? await tmdbClient.discoverMovies({
+            with_genres: genreId,
+            sort_by: 'popularity.desc',
+            page: 1,
+          })
+        : await tmdbClient.discoverTV({
+            with_genres: genreId,
+            sort_by: 'popularity.desc',
+            page: 1,
+          })
+
+    const items: MediaItem[] = data.results.map(convertToMediaItem)
+
+    if (items.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-16">
+          <p className="text-cinevin-text-dim">
+            No {type === 'movie' ? 'movies' : 'TV shows'} found in this genre.
+          </p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        {items.map((item) => (
+          <MediaCard key={`${item.mediaType}-${item.id}`} item={item} />
+        ))}
+      </div>
+    )
+  } catch (error) {
+    console.error('Genre fetch error:', error)
+    return (
+      <div className="flex flex-col items-center justify-center py-16">
+        <p className="mb-4 text-cinevin-text-dim">
+          Failed to load content. Please try again.
+        </p>
+        <Link
+          href="/genres"
+          className="rounded bg-cinevin-red px-4 py-2 text-white transition hover:bg-cinevin-red-hover"
+        >
+          Back to Genres
+        </Link>
+      </div>
+    )
+  }
+}
+
+export default async function GenrePage({
+  params,
+  searchParams,
+}: GenrePageProps) {
+  const genreId = parseInt(params.id)
+  const type = searchParams.type === 'tv' ? 'tv' : 'movie'
+
+  if (isNaN(genreId)) {
+    notFound()
+  }
+
+  const currentList = type === 'movie' ? genres.movie : genres.tv
+  const otherList = type === 'movie' ? genres.tv : genres.movie
+
+  const genre = currentList.find((g) => g.id === genreId)
+
+  // If the ID doesn't exist in the current type's list, but DOES exist in the other list,
+  // treat this as a "type mismatch" â€” redirect to the correct type.
+  if (!genre) {
+    const otherGenre = otherList.find((g) => g.id === genreId)
+    if (otherGenre) {
+      // The ID belongs to the other type. Redirect to the correct type.
+      // (No `redirect` import â€” use Next 14's built-in `redirect` helper.)
+      // Importing redirect from next/navigation at top.
+      const { redirect } = await import('next/navigation')
+      redirect(`/genres/${genreId}?type=${type === 'movie' ? 'tv' : 'movie'}`)
+    }
+    notFound()
+  }
+
+  // Compute the correct ID for the "other" type by matching name
+  const otherTypeId = findMatchingGenreId(genre.name, otherList)
+
+  const otherTypeHref = otherTypeId
+    ? `/genres/${otherTypeId}?type=${type === 'movie' ? 'tv' : 'movie'}`
+    : `/genres?type=${type === 'movie' ? 'tv' : 'movie'}`
+
+  return (
+    <div className="min-h-screen bg-cinevin-dark pt-16">
+      <div className="container-cinevin py-8">
+        {/* Back link */}
+        <Link
+          href="/genres"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-cinevin-text-muted transition hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All Genres
+        </Link>
+
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-white md:text-4xl">
+              {genre.name}
+            </h1>
+            <p className="mt-1 text-sm text-cinevin-text-muted">
+              {type === 'movie' ? 'Movies' : 'TV Shows'} in this genre
+            </p>
+          </div>
+
+          {/* Type toggle */}
+          <div className="flex gap-2 rounded-lg border border-cinevin-border bg-cinevin-surface p-1">
+            <Link
+              href={
+                type === 'movie'
+                  ? `/genres/${genreId}?type=movie`
+                  : otherTypeHref
+              }
+              className={`rounded px-4 py-1.5 text-sm font-medium transition ${
+                type === 'movie'
+                  ? 'bg-cinevin-red text-white'
+                  : 'text-cinevin-text-muted hover:text-white'
+              }`}
+            >
+              Movies
+            </Link>
+            <Link
+              href={
+                type === 'tv'
+                  ? `/genres/${genreId}?type=tv`
+                  : otherTypeHref
+              }
+              className={`rounded px-4 py-1.5 text-sm font-medium transition ${
+                type === 'tv'
+                  ? 'bg-cinevin-red text-white'
+                  : 'text-cinevin-text-muted hover:text-white'
+              }`}
+            >
+              TV Shows
+            </Link>
+          </div>
+        </div>
+
+        {/* Results */}
+        <Suspense fallback={<GenreLoading />}>
+          <GenreResults genreId={genreId} type={type} />
+        </Suspense>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\genres\page.tsx =====
+import { GenreCard } from '@/components/media/GenreCard'
+import { genres } from '@/config/navigation'
+
+export const metadata = {
+  title: 'Genres â€” Cinevin',
+  description: 'Browse movies and TV shows by genre.',
+}
+
+export default function GenresPage() {
+  return (
+    <div className="min-h-screen bg-cinevin-dark pt-16">
+      <div className="container-cinevin py-12">
+        <header className="mb-10">
+          <h1 className="text-3xl font-bold text-white md:text-4xl">Genres</h1>
+          <p className="mt-2 text-sm text-cinevin-text-muted">
+            Explore movies and TV shows by category
+          </p>
+        </header>
+
+        {/* Movie genres */}
+        <section className="mb-12">
+          <h2 className="mb-5 text-xl font-bold text-white">Movies</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {genres.movie.map((genre) => (
+              <GenreCard
+                key={`movie-${genre.id}`}
+                id={genre.id}
+                name={genre.name}
+                mediaType="movie"
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* TV genres */}
+        <section>
+          <h2 className="mb-5 text-xl font-bold text-white">TV Shows</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {genres.tv.map((genre) => (
+              <GenreCard
+                key={`tv-${genre.id}`}
+                id={genre.id}
+                name={genre.name}
+                mediaType="tv"
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\movies\[id]\page.tsx =====
+import { notFound } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { getBackdropUrl, getPosterUrl, formatDate, formatRuntime } from '@/lib/utils/helpers'
+import { Button } from '@/components/ui/Button'
+import { Rating } from '@/components/ui/Rating'
+import { GenreBadge } from '@/components/ui/GenreBadge'
+import { MyListButton } from '@/components/ui/MyListButton'
+import { TrailerButton } from '@/components/ui/TrailerButton'
+import { MediaRow } from '@/components/media/MediaRow'
+import { convertToMediaItem } from '@/lib/utils/converters'
+
+interface MovieDetailsPageProps {
+  params: {
+    id: string
+  }
+}
+
+export async function generateMetadata({ params }: MovieDetailsPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) return {}
+
+  try {
+    const movie = await tmdbClient.getMovieDetails(id)
+    return {
+      title: `${movie.title} â€” Cinevin`,
+      description: movie.overview,
+      openGraph: {
+        title: movie.title,
+        description: movie.overview,
+        images: movie.poster_path
+          ? [`https://image.tmdb.org/t/p/w500${movie.poster_path}`]
+          : [],
+      },
+    }
+  } catch {
+    return {}
+  }
+}
+
+export default async function MovieDetailsPage({ params }: MovieDetailsPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) {
+    notFound()
+  }
+
+  try {
+    const [movie, credits, similar, videos] = await Promise.all([
+      tmdbClient.getMovieDetails(id),
+      tmdbClient.getMovieCredits(id),
+      tmdbClient.getMovieSimilar(id),
+      tmdbClient.getMovieVideos(id).catch(() => ({ results: [] as any[] })),
+    ])
+
+    const backdropUrl = getBackdropUrl(movie.backdrop_path)
+    const posterUrl = getPosterUrl(movie.poster_path, 'large')
+    const director = credits.crew.find((person: any) => person.job === 'Director')
+    const cast = credits.cast.slice(0, 10)
+    const similarItems = similar.results.map(convertToMediaItem)
+    const trailer = videos.results.find(
+      (video: any) => video.site === 'YouTube' && video.type === 'Trailer'
+    )
+
+    return (
+      <div className="min-h-screen bg-[#141414] pt-16">
+        {/* Backdrop */}
+        <div className="relative h-[50vh] w-full overflow-hidden">
+          {backdropUrl ? (
+            <Image src={backdropUrl} alt={movie.title} fill className="object-cover" priority />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-b from-zinc-800 to-zinc-900" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-transparent" />
+        </div>
+
+        {/* Content */}
+        <div className="container-netflix -mt-32 pb-8">
+          <div className="grid gap-8 md:grid-cols-[300px,1fr]">
+            {/* Poster */}
+            <div className="hidden md:block">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg shadow-2xl">
+                {posterUrl ? (
+                  <Image src={posterUrl} alt={movie.title} fill className="object-cover" priority />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#1a1a1a]">
+                    <svg className="h-20 w-20 text-[#808080]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Details */}
+            <div className="space-y-6">
+              {/* Poster - Mobile */}
+              <div className="block md:hidden">
+                <div className="relative aspect-[2/3] w-32 overflow-hidden rounded-lg shadow-2xl">
+                  {posterUrl ? (
+                    <Image src={posterUrl} alt={movie.title} fill className="object-cover" priority />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#1a1a1a]">
+                      <svg className="h-12 w-12 text-[#808080]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <h1 className="text-3xl font-bold text-white md:text-4xl lg:text-5xl">
+                  {movie.title}
+                </h1>
+                {movie.tagline && (
+                  <p className="mt-2 text-lg text-[#b3b3b3]">{movie.tagline}</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-sm text-[#b3b3b3]">
+                {movie.release_date && <span>{formatDate(movie.release_date)}</span>}
+                {movie.runtime && <span>â€¢ {formatRuntime(movie.runtime)}</span>}
+                <Rating rating={movie.vote_average} size="md" />
+              </div>
+
+              {movie.genres.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {movie.genres.map((genre: any) => (
+                    <GenreBadge key={genre.id} name={genre.name} />
+                  ))}
+                </div>
+              )}
+
+              <p className="text-base text-[#b3b3b3] md:text-lg">{movie.overview}</p>
+
+              <div className="flex flex-wrap gap-4">
+                <Link href={`/watch/movie/${movie.id}`}>
+                  <Button size="lg" className="min-w-[140px] bg-white text-black hover:bg-white/90">
+                    <svg className="mr-2 h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    Play
+                  </Button>
+                </Link>
+
+                {trailer && <TrailerButton videoKey={trailer.key} />}
+
+                <MyListButton
+                  tmdbId={movie.id}
+                  mediaType="movie"
+                  title={movie.title}
+                  posterPath={movie.poster_path}
+                  releaseYear={movie.release_date ? new Date(movie.release_date).getFullYear() : undefined}
+                  size="lg"
+                />
+              </div>
+
+              {director && (
+                <div className="border-t border-white/10 pt-4">
+                  <p className="text-sm text-[#808080]">
+                    <span className="font-medium text-white">Director:</span> {director.name}
+                  </p>
+                </div>
+              )}
+
+              {cast.length > 0 && (
+                <div>
+                  <h3 className="mb-3 text-sm font-semibold text-white">Cast</h3>
+                  <div className="flex flex-wrap gap-4">
+                    {cast.map((actor: any) => (
+                      <div key={actor.id} className="text-center">
+                        <div className="relative h-16 w-16 overflow-hidden rounded-full bg-[#1a1a1a]">
+                          {actor.profile_path ? (
+                            <Image
+                              src={`https://image.tmdb.org/t/p/w185${actor.profile_path}`}
+                              alt={actor.name}
+                              fill
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-2xl text-[#808080]">
+                              {actor.name.charAt(0)}
+                            </div>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-white">{actor.name}</p>
+                        <p className="text-xs text-[#808080]">{actor.character}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {similarItems.length > 0 && (
+          <div className="container-netflix pb-12">
+            <MediaRow title="Similar Movies" items={similarItems} />
+          </div>
+        )}
+      </div>
+    )
+  } catch {
+    notFound()
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\movies\page.tsx =====
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { MediaCard } from '@/components/media/MediaCard'
+import { CardSkeleton } from '@/components/ui/Skeleton'
+import { Button } from '@/components/ui/Button'
+import { MediaItem } from '@/types/media'
+import { genres } from '@/config/navigation'
+
+const GENRE_OPTIONS = [{ id: '', name: 'All Genres' }, ...genres.movie]
+
+const SORT_OPTIONS = [
+  { value: 'popularity.desc', label: 'Popular' },
+  { value: 'vote_average.desc', label: 'Top Rated' },
+  { value: 'release_date.desc', label: 'Latest' },
+  { value: 'revenue.desc', label: 'Highest Revenue' },
+]
+
+export default function MoviesPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const selectedGenre = searchParams.get('genre') || ''
+  const sortBy = searchParams.get('sort') || 'popularity.desc'
+
+  const [movies, setMovies] = useState<MediaItem[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Reset when filters change
+  useEffect(() => {
+    setMovies([])
+    setPage(1)
+    setTotalPages(1)
+  }, [selectedGenre, sortBy])
+
+  // Fetch page
+  useEffect(() => {
+    let cancelled = false
+
+    const fetchMovies = async () => {
+      if (page === 1) setIsLoading(true)
+      else setIsLoadingMore(true)
+      setError(null)
+
+      try {
+        const params = new URLSearchParams()
+        params.append('page', String(page))
+        if (selectedGenre) params.append('genre', selectedGenre)
+        if (sortBy) params.append('sort', sortBy)
+
+        const response = await fetch(`/api/movies/discover?${params.toString()}`)
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+        const data = await response.json()
+
+        const results: MediaItem[] = (data.results || []).map((item: any) => ({
+          id: item.id,
+          mediaType: 'movie' as const,
+          title: item.title || item.name || 'Unknown',
+          overview: item.overview || '',
+          posterPath: item.poster_path || null,
+          backdropPath: item.backdrop_path || null,
+          releaseDate: item.release_date || '',
+          firstAirDate: '',
+          voteAverage: item.vote_average || 0,
+          voteCount: item.vote_count || 0,
+          popularity: item.popularity || 0,
+          genres: item.genres || [],
+          runtime: item.runtime || null,
+        }))
+
+        if (cancelled) return
+        setMovies(prev => (page === 1 ? results : [...prev, ...results]))
+        setTotalPages(data.total_pages || 1)
+      } catch (err) {
+        if (cancelled) return
+        console.error('Movies fetch error:', err)
+        setError('Failed to load movies. Please try again.')
+      } finally {
+        if (cancelled) return
+        setIsLoading(false)
+        setIsLoadingMore(false)
+      }
+    }
+
+    fetchMovies()
+    return () => {
+      cancelled = true
+    }
+  }, [page, selectedGenre, sortBy])
+
+  const handleGenreChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) params.set('genre', value)
+    else params.delete('genre')
+    router.push(`/movies?${params.toString()}`)
+  }
+
+  const handleSortChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('sort', value)
+    router.push(`/movies?${params.toString()}`)
+  }
+
+  const handleLoadMore = useCallback(() => {
+    setPage(p => p + 1)
+  }, [])
+
+  const handleClearFilters = () => {
+    router.push('/movies')
+  }
+
+  const hasMore = page < totalPages
+  const hasActiveFilters = selectedGenre || sortBy !== 'popularity.desc'
+
+  return (
+    <div className="min-h-screen bg-cinevin-dark pt-16">
+      <div className="container-cinevin py-8">
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-3xl font-bold text-white">Movies</h1>
+
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={selectedGenre}
+              onChange={(e) => handleGenreChange(e.target.value)}
+              className="rounded-md border border-cinevin-border bg-cinevin-surface px-4 py-2 text-sm text-cinevin-text-muted focus:border-cinevin-red focus:outline-none"
+              aria-label="Filter by genre"
+            >
+              {GENRE_OPTIONS.map((genre) => (
+                <option key={genre.id} value={genre.id}>
+                  {genre.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value)}
+              className="rounded-md border border-cinevin-border bg-cinevin-surface px-4 py-2 text-sm text-cinevin-text-muted focus:border-cinevin-red focus:outline-none"
+              aria-label="Sort by"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearFilters}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="mb-4 text-cinevin-text-dim">{error}</p>
+            <Button onClick={() => setPage(1)}>Retry</Button>
+          </div>
+        )}
+
+        {/* Initial loading skeleton */}
+        {isLoading && !error && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {Array.from({ length: 18 }).map((_, i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
+        )}
+
+        {/* Empty */}
+        {!isLoading && !error && movies.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-cinevin-text-dim">
+              No movies found matching your filters.
+            </p>
+            <Button onClick={handleClearFilters} className="mt-4">
+              Clear Filters
+            </Button>
+          </div>
+        )}
+
+        {/* Grid */}
+        {!error && movies.length > 0 && (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {movies.map((movie) => (
+                <MediaCard key={`movie-${movie.id}`} item={movie} />
+              ))}
+            </div>
+
+            {/* Load More */}
+            {hasMore && (
+              <div className="mt-10 flex justify-center">
+                <Button
+                  onClick={handleLoadMore}
+                  loading={isLoadingMore}
+                  size="lg"
+                  className="min-w-[180px]"
+                >
+                  {isLoadingMore ? 'Loadingâ€¦' : 'Load More'}
+                </Button>
+              </div>
+            )}
+
+            {/* End of results */}
+            {!hasMore && movies.length > 0 && (
+              <p className="mt-10 text-center text-sm text-cinevin-text-dim">
+                You've reached the end Â· {movies.length} movies
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\my-list\page.tsx =====
+'use client'
+
+import Link from 'next/link'
+import { useMyList } from '@/hooks/useMyList'
+import { MediaCard } from '@/components/media/MediaCard'
+import { Button } from '@/components/ui/Button'
+import { MediaItem } from '@/types/media'
+
+export default function MyListPage() {
+  const { items, loading, remove } = useMyList()
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#141414] pt-16">
+        <div className="container-netflix py-8">
+          <h1 className="mb-8 text-3xl font-bold text-white">My List</h1>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="aspect-[2/3] animate-pulse rounded-md bg-[#1a1a1a]" />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const mediaItems: MediaItem[] = items.map((item) => ({
+    id: item.tmdbId,
+    mediaType: item.mediaType,
+    title: item.title,
+    posterPath: item.posterPath,
+    voteAverage: 0,
+    voteCount: 0,
+    popularity: 0,
+    genres: [],
+    overview: '',
+    backdropPath: null,
+  }))
+
+  return (
+    <div className="min-h-screen bg-[#141414] pt-16">
+      <div className="container-netflix py-8">
+        <div className="mb-8 flex items-center justify-between">
+          <h1 className="text-3xl font-bold text-white">My List</h1>
+          {items.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (confirm('Remove all items from your list?')) {
+                  items.forEach((item) => {
+                    remove(item.tmdbId, item.mediaType)
+                  })
+                }
+              }}
+              className="bg-[#1a1a1a] text-[#b3b3b3] hover:bg-[#2a2a2a] hover:text-white"
+            >
+              Clear All
+            </Button>
+          )}
+        </div>
+
+        {items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <svg className="mb-4 h-16 w-16 text-[#808080]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            <h2 className="text-xl font-semibold text-white">Your list is empty</h2>
+            <p className="mt-2 text-[#808080]">
+              Start adding movies and TV shows you want to watch.
+            </p>
+            <Link href="/movies">
+              <Button className="mt-4">Browse Movies</Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {mediaItems.map((item) => (
+              <MediaCard key={`${item.mediaType}-${item.id}`} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\new-popular\page.tsx =====
+import { Suspense } from 'react'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { MediaCard } from '@/components/media/MediaCard'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { CardSkeleton } from '@/components/ui/Skeleton'
+import { MediaItem } from '@/types/media'
+
+export const revalidate = 3600
+export const dynamic = 'force-dynamic'
+
+function LoadingSection() {
+  return (
+    <div className="space-y-4">
+      <div className="h-8 w-48 animate-pulse rounded bg-[#1a1a1a]" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <CardSkeleton key={i} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default async function NewPopularPage() {
+  try {
+    const [
+      trendingData,
+      popularMoviesData,
+      popularTVData,
+      topRatedMoviesData,
+      topRatedTVData,
+    ] = await Promise.all([
+      tmdbClient.getTrending('all', 'day'),
+      tmdbClient.getPopularMovies(),
+      tmdbClient.getPopularTV(),
+      tmdbClient.getTopRatedMovies(),
+      tmdbClient.getTopRatedTV(),
+    ])
+
+    const trendingItems = trendingData.results.map(convertToMediaItem)
+    const popularMovies = popularMoviesData.results.map(convertToMediaItem)
+    const popularTV = popularTVData.results.map(convertToMediaItem)
+    const topRatedMovies = topRatedMoviesData.results.map(convertToMediaItem)
+    const topRatedTV = topRatedTVData.results.map(convertToMediaItem)
+
+    return (
+      <div className="min-h-screen bg-[#141414] pt-16">
+        <div className="container-premium py-8">
+          <h1 className="text-3xl font-bold text-white mb-8">New & Popular</h1>
+          
+          <div className="space-y-12">
+            <Suspense fallback={<LoadingSection />}>
+              <div>
+                <h2 className="text-xl font-bold text-white mb-4">Trending Now</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {trendingItems.slice(0, 12).map((item: MediaItem) => (
+                    <MediaCard key={`${item.mediaType}-${item.id}`} item={item} />
+                  ))}
+                </div>
+              </div>
+            </Suspense>
+
+            <Suspense fallback={<LoadingSection />}>
+              <div>
+                <h2 className="text-xl font-bold text-white mb-4">Popular Movies</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {popularMovies.slice(0, 12).map((movie: MediaItem) => (
+                    <MediaCard key={`movie-${movie.id}`} item={movie} />
+                  ))}
+                </div>
+              </div>
+            </Suspense>
+
+            <Suspense fallback={<LoadingSection />}>
+              <div>
+                <h2 className="text-xl font-bold text-white mb-4">Popular TV Shows</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {popularTV.slice(0, 12).map((show: MediaItem) => (
+                    <MediaCard key={`tv-${show.id}`} item={show} />
+                  ))}
+                </div>
+              </div>
+            </Suspense>
+
+            <Suspense fallback={<LoadingSection />}>
+              <div>
+                <h2 className="text-xl font-bold text-white mb-4">Top Rated Movies</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {topRatedMovies.slice(0, 12).map((movie: MediaItem) => (
+                    <MediaCard key={`movie-${movie.id}`} item={movie} />
+                  ))}
+                </div>
+              </div>
+            </Suspense>
+
+            <Suspense fallback={<LoadingSection />}>
+              <div>
+                <h2 className="text-xl font-bold text-white mb-4">Top Rated TV Shows</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {topRatedTV.slice(0, 12).map((show: MediaItem) => (
+                    <MediaCard key={`tv-${show.id}`} item={show} />
+                  ))}
+                </div>
+              </div>
+            </Suspense>
+          </div>
+        </div>
+      </div>
+    )
+  } catch (error) {
+    console.error('New & Popular page error:', error)
+    return (
+      <div className="min-h-screen bg-[#141414] pt-16">
+        <div className="container-premium py-8">
+          <h1 className="text-3xl font-bold text-white mb-8">New & Popular</h1>
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-[#808080] mb-4">Failed to load content. Please try again.</p>
+            <form action="/new-popular" method="GET">
+              <button
+                type="submit"
+                className="bg-[#E50914] text-white px-4 py-2 rounded hover:bg-[#F6121D] transition"
+              >
+                Retry
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\person\[id]\page.tsx =====
+import { notFound } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { MediaCard } from '@/components/media/MediaCard'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { MediaItem } from '@/types/media'
+import { ArrowLeft, Calendar, MapPin } from 'lucide-react'
+
+export const revalidate = 86400
+
+interface PersonPageProps {
+  params: { id: string }
+}
+
+export async function generateMetadata({ params }: PersonPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) return {}
+
+  try {
+    const person = await tmdbClient.getPersonDetails(id)
+    return {
+      title: `${person.name} â€” Cinevin`,
+      description: person.biography?.slice(0, 160) || `Details about ${person.name}`,
+      openGraph: {
+        title: person.name,
+        description: person.biography?.slice(0, 160) || '',
+        images: person.profile_path
+          ? [`https://image.tmdb.org/t/p/w500${person.profile_path}`]
+          : [],
+      },
+    }
+  } catch {
+    return {}
+  }
+}
+
+export default async function PersonPage({ params }: PersonPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) {
+    notFound()
+  }
+
+  try {
+    const [person, credits] = await Promise.all([
+      tmdbClient.getPersonDetails(id),
+      tmdbClient.getPersonCredits(id),
+    ])
+
+    if (!person) {
+      notFound()
+    }
+
+    const imageUrl = person.profile_path
+      ? `https://image.tmdb.org/t/p/w500${person.profile_path}`
+      : null
+
+    // Combine cast + crew, dedupe, sort by popularity
+    const allCredits = [...(credits.cast || []), ...(credits.crew || [])]
+    const seen = new Set<string>()
+
+    const knownFor: MediaItem[] = allCredits
+      .filter(
+        (c: any) =>
+          c.poster_path &&
+          (c.media_type === 'movie' || c.media_type === 'tv')
+      )
+      .filter((c: any) => {
+        const key = `${c.media_type}-${c.id}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+      .slice(0, 18)
+      .map(convertToMediaItem)
+
+    const bio = person.biography || ''
+    const shortBio = bio.length > 800 ? bio.slice(0, 800) + 'â€¦' : bio
+
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        <div className="container-cinevin py-8">
+          {/* Back */}
+          <Link
+            href="/search"
+            className="mb-6 inline-flex items-center gap-2 text-sm text-cinevin-text-muted transition hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Link>
+
+          {/* Header */}
+          <div className="grid gap-8 md:grid-cols-[220px,1fr]">
+            {/* Profile */}
+            <div className="mx-auto md:mx-0">
+              <div className="relative aspect-[2/3] w-48 overflow-hidden rounded-lg bg-cinevin-surface shadow-2xl md:w-full">
+                {imageUrl ? (
+                  <Image
+                    src={imageUrl}
+                    alt={person.name}
+                    fill
+                    sizes="220px"
+                    className="object-cover"
+                    priority
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-6xl font-bold text-cinevin-text-dim">
+                    {person.name.charAt(0)}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Info */}
+            <div className="space-y-5">
+              <div>
+                <h1 className="text-3xl font-bold text-white md:text-4xl">
+                  {person.name}
+                </h1>
+                {person.known_for_department && (
+                  <p className="mt-1 text-sm uppercase tracking-widest text-cinevin-text-dim">
+                    {person.known_for_department}
+                  </p>
+                )}
+              </div>
+
+              {/* Meta */}
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-cinevin-text-muted">
+                {person.birthday && (
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-cinevin-text-dim" />
+                    <span>{person.birthday}</span>
+                  </div>
+                )}
+                {person.place_of_birth && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-cinevin-text-dim" />
+                    <span>{person.place_of_birth}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Bio */}
+              {shortBio && (
+                <div>
+                  <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-cinevin-text-dim">
+                    Biography
+                  </h2>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-cinevin-text-muted">
+                    {shortBio}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Known For */}
+          {knownFor.length > 0 && (
+            <section className="mt-12">
+              <h2 className="mb-6 text-xl font-bold text-white">Known For</h2>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {knownFor.map((item) => (
+                  <MediaCard key={`${item.mediaType}-${item.id}`} item={item} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    )
+  } catch (error) {
+    console.error('Person page error:', error)
+    notFound()
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\privacy\page.tsx =====
+import Link from 'next/link'
+
+export const metadata = {
+  title: 'Privacy Policy â€” Cinevin',
+  description: 'Read Cinevin\'s privacy policy to understand how we handle your data.',
+}
+
+export default function PrivacyPage() {
+  return (
+    <div className="min-h-screen bg-[#141414] pt-16">
+      <div className="container-netflix py-12">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-4xl font-bold text-white mb-6">Privacy Policy</h1>
+          
+          <div className="space-y-6 text-[#b3b3b3]">
+            <p className="text-sm text-[#808080]">Last updated: {new Date().toLocaleDateString()}</p>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">1. Introduction</h2>
+              <p>
+                Cinevin respects your privacy. This Privacy Policy explains how we collect, 
+                use, and protect your information when you use our service.
+              </p>
+            </div>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">2. Information We Collect</h2>
+              <p className="text-white font-medium mt-3 mb-2">a) Information You Provide:</p>
+              <ul className="space-y-2 list-disc list-inside">
+                <li>We do not require user accounts or collect personal information</li>
+                <li>No email addresses, names, or payment information is collected</li>
+              </ul>
+              
+              <p className="text-white font-medium mt-3 mb-2">b) Automatically Collected Information:</p>
+              <ul className="space-y-2 list-disc list-inside">
+                <li>Your watchlist is stored locally in your browser (localStorage)</li>
+                <li>Watch history is stored locally in your browser (localStorage)</li>
+                <li>No data is sent to our servers</li>
+              </ul>
+            </div>
+
+            <div className="flex gap-4 pt-4">
+              <Link href="/about">
+                <span className="text-[#E50914] hover:underline">About</span>
+              </Link>
+              <span className="text-[#808080]">|</span>
+              <Link href="/terms">
+                <span className="text-[#E50914] hover:underline">Terms of Service</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\search\page.tsx =====
+import { Suspense } from 'react'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { MediaCard } from '@/components/media/MediaCard'
+import { SearchBar } from '@/components/search/SearchBar'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { MediaItem } from '@/types/media'
+
+interface SearchPageProps {
+  searchParams: {
+    q?: string
+  }
+}
+
+function SearchLoading() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="aspect-[2/3] animate-pulse rounded-md bg-[#1a1a1a]" />
+      ))}
+    </div>
+  )
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const query = searchParams.q || ''
+  let movies: MediaItem[] = []
+  let tvShows: MediaItem[] = []
+  let error: string | null = null
+  let results: any[] = []
+
+  if (query.length >= 2) {
+    try {
+      const data = await tmdbClient.searchMulti(query)
+      results = data.results || []
+      
+      results.forEach((item: any) => {
+        const mediaItem = convertToMediaItem(item)
+        if (mediaItem.mediaType === 'movie') {
+          movies.push(mediaItem)
+        } else if (mediaItem.mediaType === 'tv') {
+          tvShows.push(mediaItem)
+        }
+      })
+    } catch (err) {
+      console.error('Search error:', err)
+      error = 'Failed to perform search. Please try again.'
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#141414] pt-16">
+      <div className="container-premium py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white">Search</h1>
+          <div className="mt-4 max-w-2xl">
+            <SearchBar
+              initialValue={query}
+              placeholder="Search for movies, TV shows, people..."
+              autoFocus
+            />
+          </div>
+        </div>
+
+        {query.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-[#808080]">Search for your favorite movies and TV shows.</p>
+          </div>
+        )}
+
+        {query.length > 0 && query.length < 2 && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-[#808080]">Please enter at least 2 characters.</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-red-400">{error}</p>
+            <form action="/search" method="GET">
+              <input type="hidden" name="q" value={query} />
+              <button
+                type="submit"
+                className="mt-4 rounded bg-[#E50914] px-4 py-2 text-white transition hover:bg-[#F6121D]"
+              >
+                Retry
+              </button>
+            </form>
+          </div>
+        )}
+
+        {query.length >= 2 && !error && results.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-[#808080]">No results found for "{query}"</p>
+          </div>
+        )}
+
+        {query.length >= 2 && !error && results.length > 0 && (
+          <Suspense fallback={<SearchLoading />}>
+            <div className="space-y-8">
+              {movies.length > 0 && (
+                <div>
+                  <h2 className="mb-4 text-xl font-bold text-white">Movies ({movies.length})</h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {movies.map((movie) => (
+                      <MediaCard key={`movie-${movie.id}`} item={movie} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {tvShows.length > 0 && (
+                <div>
+                  <h2 className="mb-4 text-xl font-bold text-white">TV Shows ({tvShows.length})</h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {tvShows.map((show) => (
+                      <MediaCard key={`tv-${show.id}`} item={show} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Suspense>
+        )}
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\terms\page.tsx =====
+import Link from 'next/link'
+
+export const metadata = {
+  title: 'Terms of Service â€” Cinevin',
+  description: 'Read Cinevin\'s terms of service to understand the rules and guidelines for using our platform.',
+}
+
+export default function TermsPage() {
+  return (
+    <div className="min-h-screen bg-[#141414] pt-16">
+      <div className="container-netflix py-12">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-4xl font-bold text-white mb-6">Terms of Service</h1>
+          
+          <div className="space-y-6 text-[#b3b3b3]">
+            <p className="text-sm text-[#808080]">Last updated: {new Date().toLocaleDateString()}</p>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">1. Acceptance of Terms</h2>
+              <p>
+                By using Cinevin, you agree to be bound by these Terms of Service. 
+                If you do not agree to these terms, please do not use our service.
+              </p>
+            </div>
+
+            <div className="bg-[#1a1a1a] rounded-lg p-6 border border-white/5">
+              <h2 className="text-xl font-semibold text-white mb-3">2. Description of Service</h2>
+              <p className="mb-2">Cinevin provides a platform for discovering movies and TV shows through:</p>
+              <ul className="space-y-2 list-disc list-inside">
+                <li>Browsing and searching for content</li>
+                <li>Viewing metadata from TMDB API</li>
+                <li>Creating and managing personal watchlists (stored locally)</li>
+                <li>Accessing third-party video players for streaming</li>
+              </ul>
+            </div>
+
+            <div className="flex gap-4 pt-4">
+              <Link href="/about">
+                <span className="text-[#E50914] hover:underline">About</span>
+              </Link>
+              <span className="text-[#808080]">|</span>
+              <Link href="/privacy">
+                <span className="text-[#E50914] hover:underline">Privacy Policy</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\test-tailwind\page.tsx =====
+export default function TestTailwindPage() {
+  return (
+    <div style={{ 
+      minHeight: '100vh', 
+      background: '#09090b', 
+      padding: '2rem',
+      color: 'white'
+    }}>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#ef4444', marginBottom: '1rem' }}>
+        Tailwind Test
+      </h1>
+      
+      {/* Test with Tailwind classes */}
+      <div className="bg-white/10 p-4 rounded-lg mb-4 border border-white/5">
+        <p className="text-white">If this text is white, Tailwind is partially working.</p>
+        <p className="text-zinc-400 text-sm">This should be gray text.</p>
+      </div>
+      
+      <div className="flex gap-2 flex-wrap">
+        <span className="bg-red-500 px-3 py-1 rounded-full text-white text-sm">Red Badge</span>
+        <span className="bg-blue-500 px-3 py-1 rounded-full text-white text-sm">Blue Badge</span>
+        <span className="bg-green-500 px-3 py-1 rounded-full text-white text-sm">Green Badge</span>
+      </div>
+      
+      <div className="mt-4 p-4 border border-white/10 rounded-lg">
+        <p className="text-zinc-400">This should be gray text on a dark background with a border.</p>
+        <button className="mt-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">
+          Test Button
+        </button>
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\tv\[id]\page.tsx =====
+import { notFound } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { getBackdropUrl, getPosterUrl, formatDate } from '@/lib/utils/helpers'
+import { Button } from '@/components/ui/Button'
+import { Rating } from '@/components/ui/Rating'
+import { GenreBadge } from '@/components/ui/GenreBadge'
+import { MyListButton } from '@/components/ui/MyListButton'
+import { MediaRow } from '@/components/media/MediaRow'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { EpisodesSection } from '@/components/tv/EpisodesSection'
+
+interface TVDetailsPageProps {
+  params: {
+    id: string
+  }
+}
+
+export async function generateMetadata({ params }: TVDetailsPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) return {}
+
+  try {
+    const tv = await tmdbClient.getTVDetails(id)
+    return {
+      title: `${tv.name} â€” Cinevin`,
+      description: tv.overview,
+      openGraph: {
+        title: tv.name,
+        description: tv.overview,
+        images: tv.poster_path
+          ? [`https://image.tmdb.org/t/p/w500${tv.poster_path}`]
+          : [],
+      },
+    }
+  } catch {
+    return {}
+  }
+}
+
+export default async function TVDetailsPage({ params }: TVDetailsPageProps) {
+  const id = parseInt(params.id)
+  if (isNaN(id)) {
+    notFound()
+  }
+
+  try {
+    const [tv, credits, similar] = await Promise.all([
+      tmdbClient.getTVDetails(id),
+      tmdbClient.getTVCredits(id),
+      tmdbClient.getTVSimilar(id),
+    ])
+
+    // Build lightweight season list (no episodes fetch here!)
+    const seasons = Array.from({ length: tv.number_of_seasons }, (_, i) => {
+      const seasonNumber = i + 1
+      return {
+        id: seasonNumber,
+        season_number: seasonNumber,
+        name: `Season ${seasonNumber}`,
+      }
+    })
+
+    const backdropUrl = getBackdropUrl(tv.backdrop_path)
+    const posterUrl = getPosterUrl(tv.poster_path, 'large')
+    const cast = credits.cast.slice(0, 10)
+    const similarItems = similar.results.map(convertToMediaItem)
+
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        {/* Backdrop */}
+        <div className="relative h-[50vh] w-full overflow-hidden">
+          {backdropUrl ? (
+            <Image
+              src={backdropUrl}
+              alt={tv.name}
+              fill
+              className="object-cover"
+              priority
+            />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-b from-cinevin-surface to-cinevin-dark" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-cinevin-dark via-transparent to-transparent" />
+        </div>
+
+        {/* Content */}
+        <div className="container-cinevin -mt-32 pb-8">
+          <div className="grid gap-8 md:grid-cols-[300px,1fr]">
+            {/* Poster */}
+            <div className="hidden md:block">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg shadow-2xl">
+                {posterUrl ? (
+                  <Image
+                    src={posterUrl}
+                    alt={tv.name}
+                    fill
+                    className="object-cover"
+                    priority
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+                    <svg
+                      className="h-20 w-20 text-cinevin-text-dim"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
+                      />
+                    </svg>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Details */}
+            <div className="space-y-6">
+              {/* Poster - Mobile */}
+              <div className="block md:hidden">
+                <div className="relative aspect-[2/3] w-32 overflow-hidden rounded-lg shadow-2xl">
+                  {posterUrl ? (
+                    <Image
+                      src={posterUrl}
+                      alt={tv.name}
+                      fill
+                      className="object-cover"
+                      priority
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+                      <svg
+                        className="h-12 w-12 text-cinevin-text-dim"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <h1 className="text-3xl font-bold text-white md:text-4xl lg:text-5xl">
+                  {tv.name}
+                </h1>
+                {tv.tagline && (
+                  <p className="mt-2 text-lg text-cinevin-text-muted">
+                    {tv.tagline}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-sm text-cinevin-text-muted">
+                {tv.first_air_date && (
+                  <span>{formatDate(tv.first_air_date)}</span>
+                )}
+                <span>â€¢ {tv.number_of_seasons} Seasons</span>
+                <span className="text-cinevin-text-dim">HD</span>
+                <Rating rating={tv.vote_average} size="md" />
+              </div>
+
+              {tv.genres.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {tv.genres.map((genre: any) => (
+                    <GenreBadge key={genre.id} name={genre.name} />
+                  ))}
+                </div>
+              )}
+
+              <p className="text-base text-cinevin-text-muted md:text-lg">
+                {tv.overview}
+              </p>
+
+              <div className="flex flex-wrap gap-4">
+                <Link href={`/watch/tv/${tv.id}?season=1&episode=1`}>
+                  <Button size="lg" variant="light" className="min-w-[140px]">
+                    <svg
+                      className="h-5 w-5"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    Play
+                  </Button>
+                </Link>
+
+                <MyListButton
+                  tmdbId={tv.id}
+                  mediaType="tv"
+                  title={tv.name}
+                  posterPath={tv.poster_path}
+                  releaseYear={
+                    tv.first_air_date
+                      ? new Date(tv.first_air_date).getFullYear()
+                      : undefined
+                  }
+                  size="lg"
+                />
+              </div>
+
+              {cast.length > 0 && (
+                <div>
+                  <h3 className="mb-3 text-sm font-semibold text-white">
+                    Cast
+                  </h3>
+                  <div className="flex flex-wrap gap-4">
+                    {cast.map((actor: any) => (
+                      <div key={actor.id} className="text-center">
+                        <div className="relative h-16 w-16 overflow-hidden rounded-full bg-cinevin-surface">
+                          {actor.profile_path ? (
+                            <Image
+                              src={`https://image.tmdb.org/t/p/w185${actor.profile_path}`}
+                              alt={actor.name}
+                              fill
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-2xl text-cinevin-text-dim">
+                              {actor.name.charAt(0)}
+                            </div>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-white">{actor.name}</p>
+                        <p className="text-xs text-cinevin-text-dim">
+                          {actor.character}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Episodes â€” lazily fetches season data on demand */}
+        {seasons.length > 0 && (
+          <EpisodesSection showId={tv.id} seasons={seasons} />
+        )}
+
+        {/* Similar */}
+        {similarItems.length > 0 && (
+          <div className="container-cinevin pb-12">
+            <MediaRow title="More Like This" items={similarItems} />
+          </div>
+        )}
+      </div>
+    )
+  } catch {
+    notFound()
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\tv\page.tsx =====
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { MediaCard } from '@/components/media/MediaCard'
+import { CardSkeleton } from '@/components/ui/Skeleton'
+import { Button } from '@/components/ui/Button'
+import { MediaItem } from '@/types/media'
+import { genres } from '@/config/navigation'
+
+const GENRE_OPTIONS = [{ id: '', name: 'All Genres' }, ...genres.tv]
+
+const SORT_OPTIONS = [
+  { value: 'popularity.desc', label: 'Popular' },
+  { value: 'vote_average.desc', label: 'Top Rated' },
+  { value: 'first_air_date.desc', label: 'Latest' },
+]
+
+export default function TVPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const selectedGenre = searchParams.get('genre') || ''
+  const sortBy = searchParams.get('sort') || 'popularity.desc'
+
+  const [shows, setShows] = useState<MediaItem[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setShows([])
+    setPage(1)
+    setTotalPages(1)
+  }, [selectedGenre, sortBy])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const fetchShows = async () => {
+      if (page === 1) setIsLoading(true)
+      else setIsLoadingMore(true)
+      setError(null)
+
+      try {
+        const params = new URLSearchParams()
+        params.append('page', String(page))
+        if (selectedGenre) params.append('genre', selectedGenre)
+        if (sortBy) params.append('sort', sortBy)
+
+        const response = await fetch(`/api/tv/discover?${params.toString()}`)
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+        const data = await response.json()
+
+        const results: MediaItem[] = (data.results || []).map((item: any) => ({
+          id: item.id,
+          mediaType: 'tv' as const,
+          title: item.name || item.title || 'Unknown',
+          overview: item.overview || '',
+          posterPath: item.poster_path || null,
+          backdropPath: item.backdrop_path || null,
+          releaseDate: '',
+          firstAirDate: item.first_air_date || '',
+          voteAverage: item.vote_average || 0,
+          voteCount: item.vote_count || 0,
+          popularity: item.popularity || 0,
+          genres: item.genres || [],
+          runtime: null,
+        }))
+
+        if (cancelled) return
+        setShows(prev => (page === 1 ? results : [...prev, ...results]))
+        setTotalPages(data.total_pages || 1)
+      } catch (err) {
+        if (cancelled) return
+        console.error('TV fetch error:', err)
+        setError('Failed to load TV shows. Please try again.')
+      } finally {
+        if (cancelled) return
+        setIsLoading(false)
+        setIsLoadingMore(false)
+      }
+    }
+
+    fetchShows()
+    return () => {
+      cancelled = true
+    }
+  }, [page, selectedGenre, sortBy])
+
+  const handleGenreChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) params.set('genre', value)
+    else params.delete('genre')
+    router.push(`/tv?${params.toString()}`)
+  }
+
+  const handleSortChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('sort', value)
+    router.push(`/tv?${params.toString()}`)
+  }
+
+  const handleLoadMore = useCallback(() => setPage(p => p + 1), [])
+
+  const handleClearFilters = () => router.push('/tv')
+
+  const hasMore = page < totalPages
+  const hasActiveFilters = selectedGenre || sortBy !== 'popularity.desc'
+
+  return (
+    <div className="min-h-screen bg-cinevin-dark pt-16">
+      <div className="container-cinevin py-8">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-3xl font-bold text-white">TV Shows</h1>
+
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={selectedGenre}
+              onChange={(e) => handleGenreChange(e.target.value)}
+              className="rounded-md border border-cinevin-border bg-cinevin-surface px-4 py-2 text-sm text-cinevin-text-muted focus:border-cinevin-red focus:outline-none"
+              aria-label="Filter by genre"
+            >
+              {GENRE_OPTIONS.map((genre) => (
+                <option key={genre.id} value={genre.id}>
+                  {genre.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value)}
+              className="rounded-md border border-cinevin-border bg-cinevin-surface px-4 py-2 text-sm text-cinevin-text-muted focus:border-cinevin-red focus:outline-none"
+              aria-label="Sort by"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="mb-4 text-cinevin-text-dim">{error}</p>
+            <Button onClick={() => setPage(1)}>Retry</Button>
+          </div>
+        )}
+
+        {isLoading && !error && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {Array.from({ length: 18 }).map((_, i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
+        )}
+
+        {!isLoading && !error && shows.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="text-cinevin-text-dim">
+              No TV shows found matching your filters.
+            </p>
+            <Button onClick={handleClearFilters} className="mt-4">
+              Clear Filters
+            </Button>
+          </div>
+        )}
+
+        {!error && shows.length > 0 && (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {shows.map((show) => (
+                <MediaCard key={`tv-${show.id}`} item={show} />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div className="mt-10 flex justify-center">
+                <Button
+                  onClick={handleLoadMore}
+                  loading={isLoadingMore}
+                  size="lg"
+                  className="min-w-[180px]"
+                >
+                  {isLoadingMore ? 'Loadingâ€¦' : 'Load More'}
+                </Button>
+              </div>
+            )}
+
+            {!hasMore && (
+              <p className="mt-10 text-center text-sm text-cinevin-text-dim">
+                You've reached the end Â· {shows.length} TV shows
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\watch\movie\[id]\page.tsx =====
+import { notFound, redirect } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { VideoPlayer } from '@/components/watch/VideoPlayer'
+import { MyListButton } from '@/components/ui/MyListButton'
+import { Rating } from '@/components/ui/Rating'
+import { GenreBadge } from '@/components/ui/GenreBadge'
+import { MediaRow } from '@/components/media/MediaRow'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { getPosterUrl, formatDate, formatRuntime } from '@/lib/utils/helpers'
+import { ArrowLeft } from 'lucide-react'
+
+interface WatchMoviePageProps {
+  params: {
+    id: string
+  }
+}
+
+export default async function WatchMoviePage({ params }: WatchMoviePageProps) {
+  const id = parseInt(params.id)
+
+  if (isNaN(id)) {
+    redirect('/movies')
+  }
+
+  try {
+    const [movie, similar] = await Promise.all([
+      tmdbClient.getMovieDetails(id),
+      tmdbClient.getMovieSimilar(id),
+    ])
+
+    if (!movie) {
+      notFound()
+    }
+
+    const posterUrl = getPosterUrl(movie.poster_path, 'large')
+    const similarItems = similar.results.map(convertToMediaItem)
+
+    return (
+      <div className="min-h-screen bg-cinevin-dark">
+        {/* Back button */}
+        <div className="container-cinevin py-4">
+          <Link
+            href={`/movies/${id}`}
+            className="inline-flex items-center gap-2 text-cinevin-text-muted transition hover:text-white"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            Back to Movie
+          </Link>
+        </div>
+
+        {/* Video Player */}
+        <div className="container-cinevin">
+          <VideoPlayer
+            mediaType="movie"
+            tmdbId={id}
+            title={movie.title}
+            posterPath={movie.poster_path}
+          />
+        </div>
+
+        {/* Movie Details */}
+        <div className="container-cinevin py-8">
+          <div className="grid gap-8 md:grid-cols-[240px,1fr]">
+            {posterUrl && (
+              <div className="hidden md:block">
+                <div className="relative aspect-[2/3] w-full max-w-[240px] overflow-hidden rounded-lg shadow-2xl">
+                  <Image
+                    src={posterUrl}
+                    alt={movie.title}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <h1 className="text-2xl font-bold text-white md:text-3xl lg:text-4xl">
+                {movie.title}
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-3 text-sm text-cinevin-text-muted">
+                {movie.release_date && <span>{formatDate(movie.release_date)}</span>}
+                {movie.runtime && <span>â€¢ {formatRuntime(movie.runtime)}</span>}
+                <Rating rating={movie.vote_average} size="md" />
+              </div>
+
+              {movie.genres.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {movie.genres.map((genre: any) => (
+                    <GenreBadge key={genre.id} name={genre.name} />
+                  ))}
+                </div>
+              )}
+
+              <p className="text-sm text-cinevin-text-muted md:text-base">
+                {movie.overview}
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <MyListButton
+                  tmdbId={movie.id}
+                  mediaType="movie"
+                  title={movie.title}
+                  posterPath={movie.poster_path}
+                  releaseYear={
+                    movie.release_date
+                      ? new Date(movie.release_date).getFullYear()
+                      : undefined
+                  }
+                />
+              </div>
+
+              {movie.production_companies &&
+                movie.production_companies.length > 0 && (
+                  <div className="border-t border-cinevin-border pt-4">
+                    <p className="text-sm text-cinevin-text-dim">
+                      <span className="text-white">Production:</span>{' '}
+                      {movie.production_companies
+                        .map((c: any) => c.name)
+                        .join(', ')}
+                    </p>
+                  </div>
+                )}
+            </div>
+          </div>
+        </div>
+
+        {/* Similar Movies */}
+        {similarItems.length > 0 && (
+          <div className="container-cinevin pb-12">
+            <MediaRow title="You might also like" items={similarItems} />
+          </div>
+        )}
+      </div>
+    )
+  } catch (error) {
+    console.error('Watch movie error:', error)
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        <div className="container-cinevin py-4">
+          <Link
+            href={`/movies/${id}`}
+            className="inline-flex items-center gap-2 text-cinevin-text-muted transition hover:text-white"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            Back to Movie
+          </Link>
+        </div>
+        <div className="container-cinevin">
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="mb-4 text-cinevin-text-dim">
+              Failed to load movie. Please try again.
+            </p>
+            <Link
+              href={`/watch/movie/${id}`}
+              className="rounded bg-cinevin-red px-4 py-2 text-white transition hover:bg-cinevin-red-hover"
+            >
+              Retry
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\watch\tv\[id]\page.tsx =====
+import { notFound, redirect } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { tmdbClient } from '@/lib/tmdb/client'
+import { VideoPlayer } from '@/components/watch/VideoPlayer'
+import { MyListButton } from '@/components/ui/MyListButton'
+import { Rating } from '@/components/ui/Rating'
+import { getPosterUrl } from '@/lib/utils/helpers'
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+
+interface WatchTVPageProps {
+  params: {
+    id: string
+  }
+  searchParams: {
+    season?: string
+    episode?: string
+  }
+}
+
+export default async function WatchTVPage({
+  params,
+  searchParams,
+}: WatchTVPageProps) {
+  const id = parseInt(params.id)
+  const currentSeason = parseInt(searchParams.season || '1')
+  const currentEpisode = parseInt(searchParams.episode || '1')
+
+  if (isNaN(id)) {
+    redirect('/tv')
+  }
+
+  try {
+    const [show, seasonData] = await Promise.all([
+      tmdbClient.getTVDetails(id),
+      tmdbClient.getTVSeason(id, currentSeason),
+    ])
+
+    if (!show || !seasonData) {
+      notFound()
+    }
+
+    const posterUrl = getPosterUrl(show.poster_path, 'large')
+    const currentEpisodeData = seasonData.episodes?.find(
+      (e: any) => e.episode_number === currentEpisode
+    )
+
+    const totalEpisodes = seasonData.episodes?.length || 0
+
+    const getSeasonUrl = (seasonNum: number) =>
+      `/watch/tv/${id}?season=${seasonNum}&episode=1`
+
+    const getEpisodeUrl = (episodeNum: number) =>
+      `/watch/tv/${id}?season=${currentSeason}&episode=${episodeNum}`
+
+    const hasPrev = currentEpisode > 1 || currentSeason > 1
+    const hasNext =
+      currentEpisode < totalEpisodes || currentSeason < show.number_of_seasons
+
+    let prevUrl = '#'
+    if (currentEpisode > 1) {
+      prevUrl = getEpisodeUrl(currentEpisode - 1)
+    } else if (currentSeason > 1) {
+      prevUrl = getSeasonUrl(currentSeason - 1)
+    }
+
+    let nextUrl = '#'
+    if (currentEpisode < totalEpisodes) {
+      nextUrl = getEpisodeUrl(currentEpisode + 1)
+    } else if (currentSeason < show.number_of_seasons) {
+      nextUrl = getSeasonUrl(currentSeason + 1)
+    }
+
+    return (
+      <div className="min-h-screen bg-cinevin-dark pb-12">
+        {/* Back to Show â†’ /tv/{id} */}
+        <div className="container-cinevin py-4">
+          <Link
+            href={`/tv/${id}`}
+            className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm font-medium text-cinevin-text-muted backdrop-blur transition hover:bg-white/15 hover:text-white"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            Back to Show
+          </Link>
+        </div>
+
+        {/* Episode info bar */}
+        <div className="container-cinevin py-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-cinevin-border bg-cinevin-surface/75 px-4 py-3 shadow-2xl shadow-black/20 md:gap-x-4">
+            <h1 className="text-lg font-bold tracking-tight text-white md:text-2xl">
+              {show.name}
+            </h1>
+            <span className="text-sm text-cinevin-text-dim">â€¢</span>
+            <span className="text-sm text-cinevin-text-muted">
+              S{currentSeason} E{currentEpisode}
+            </span>
+            {currentEpisodeData && (
+              <>
+                <span className="text-sm text-cinevin-text-dim">â€¢</span>
+                <span className="text-sm text-cinevin-text-muted">
+                  {currentEpisodeData.name}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Video Player */}
+        <div className="container-cinevin">
+          <VideoPlayer
+            mediaType="tv"
+            tmdbId={id}
+            season={currentSeason}
+            episode={currentEpisode}
+            title={show.name}
+            posterPath={show.poster_path}
+          />
+        </div>
+
+        {/* Prev / Next */}
+        <div className="container-cinevin py-4">
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              href={prevUrl}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-cinevin-text-muted transition hover:bg-white/10 hover:text-white ${
+                !hasPrev && 'pointer-events-none opacity-50'
+              }`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Link>
+
+            <span className="hidden text-sm text-cinevin-text-muted sm:block">
+              {currentEpisodeData?.name || `Episode ${currentEpisode}`}
+            </span>
+            <span className="text-sm text-cinevin-text-muted sm:hidden">
+              S{currentSeason} E{currentEpisode}
+            </span>
+
+            <Link
+              href={nextUrl}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-cinevin-text-muted transition hover:bg-white/10 hover:text-white ${
+                !hasNext && 'pointer-events-none opacity-50'
+              }`}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Show mini-block */}
+        <div className="container-cinevin border-t border-cinevin-border py-4">
+          <div className="flex flex-wrap items-center gap-4">
+            {posterUrl && (
+              <div className="relative h-20 w-14 flex-shrink-0 overflow-hidden rounded-md shadow-lg">
+                <Image
+                  src={posterUrl}
+                  alt={show.name}
+                  fill
+                  className="object-cover"
+                />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-base font-bold text-white">
+                {show.name}
+              </h2>
+              <p className="text-xs text-cinevin-text-dim">
+                {show.number_of_seasons} Seasons
+              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <Rating rating={show.vote_average} size="sm" />
+              </div>
+            </div>
+            <div className="flex-shrink-0">
+              <MyListButton
+                tmdbId={show.id}
+                mediaType="tv"
+                title={show.name}
+                posterPath={show.poster_path}
+                releaseYear={
+                  show.first_air_date
+                    ? new Date(show.first_air_date).getFullYear()
+                    : undefined
+                }
+                size="sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Season selector */}
+        <div className="container-cinevin pt-4">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-cinevin-text-muted">
+            Season
+          </p>
+          <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-2">
+            {Array.from(
+              { length: show.number_of_seasons },
+              (_, index) => index + 1
+            ).map((seasonNumber) => (
+              <Link
+                key={seasonNumber}
+                href={getSeasonUrl(seasonNumber)}
+                className={`shrink-0 rounded-md px-4 py-2 text-sm font-semibold transition ${
+                  currentSeason === seasonNumber
+                    ? 'bg-cinevin-red text-white'
+                    : 'bg-cinevin-surface text-cinevin-text-muted hover:bg-cinevin-surface-hover hover:text-white'
+                }`}
+              >
+                Season {seasonNumber}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Jump to episode */}
+        <div className="container-cinevin py-4">
+          <details className="cursor-pointer">
+            <summary className="text-sm font-bold uppercase tracking-[0.12em] text-cinevin-text-muted transition hover:text-white">
+              Jump to Episode â–¼
+            </summary>
+            <div className="mt-4 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto rounded-lg bg-black/30 p-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {seasonData.episodes.map((ep: any) => (
+                <Link
+                  key={ep.id}
+                  href={getEpisodeUrl(ep.episode_number)}
+                  className={`rounded px-3 py-2 text-center text-sm transition ${
+                    currentEpisode === ep.episode_number
+                      ? 'bg-cinevin-red text-white'
+                      : 'bg-cinevin-dark text-cinevin-text-muted hover:bg-cinevin-surface-hover hover:text-white'
+                  }`}
+                >
+                  <div className="font-medium">E{ep.episode_number}</div>
+                  <div className="truncate text-xs">{ep.name}</div>
+                </Link>
+              ))}
+            </div>
+          </details>
+        </div>
+      </div>
+    )
+  } catch (error) {
+    console.error('Watch TV page error:', error)
+    return (
+      <div className="min-h-screen bg-cinevin-dark pt-16">
+        <div className="container-cinevin py-4">
+          <Link
+            href={`/tv/${id}`}
+            className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm font-medium text-cinevin-text-muted backdrop-blur transition hover:bg-white/15 hover:text-white"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            Back to Show
+          </Link>
+        </div>
+        <div className="container-cinevin">
+          <div className="flex flex-col items-center justify-center py-16">
+            <p className="mb-4 text-cinevin-text-dim">
+              Failed to load episode. Please try again.
+            </p>
+            <Link
+              href={`/watch/tv/${id}?season=${currentSeason}&episode=${currentEpisode}`}
+              className="rounded bg-cinevin-red px-4 py-2 text-white transition hover:bg-cinevin-red-hover"
+            >
+              Retry
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\app\page.tsx =====
+import { tmdbClient } from '@/lib/tmdb/client'
+import { HeroCarousel } from '@/components/media/HeroCarousel'
+import { LandscapeRow } from '@/components/media/LandscapeRow'
+import { Top10PortraitRow } from '@/components/media/Top10PortraitRow'
+import { ContinueWatchingRow } from '@/components/home/ContinueWatchingRow'
+import { convertToMediaItem } from '@/lib/utils/converters'
+import { MediaItem } from '@/types/media'
+
+export const revalidate = 3600
+
+export default async function HomePage() {
+  try {
+    // ============ Fetch all data in parallel ============
+    const [
+      trendingData,
+      popularMoviesData,
+      popularTVData,
+      topRatedMoviesData,
+      topRatedTVData,
+      upcomingMoviesData,
+      nowPlayingMoviesData,
+      // Genre: Movies
+      actionMoviesData,
+      comedyMoviesData,
+      horrorMoviesData,
+      romanceMoviesData,
+      scifiMoviesData,
+      animationMoviesData,
+      documentaryMoviesData,
+      familyMoviesData,
+      thrillerMoviesData,
+      // Genre: TV
+      actionTVData,
+      comedyTVData,
+      dramaTVData,
+      scifiTVData,
+      animationTVData,
+      realityTVData,
+      // Original language
+      koreanTVData,
+      japaneseTVData,
+      spanishMoviesData,
+      // Specific audiences
+      kidsMoviesData,
+      // Netflix-like collections
+      classicsMoviesData,
+      hiddenGemsMoviesData,
+    ] = await Promise.all([
+      tmdbClient.getTrending('all', 'day'),
+      tmdbClient.getPopularMovies(),
+      tmdbClient.getPopularTV(),
+      tmdbClient.getTopRatedMovies(),
+      tmdbClient.getTopRatedTV(),
+      tmdbClient.getUpcomingMovies(),
+      tmdbClient.getNowPlayingMovies(),
+      // Movies by genre
+      tmdbClient.discoverMovies({ with_genres: 28, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 35, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 27, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 10749, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 878, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 16, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 99, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 10751, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_genres: 53, sort_by: 'popularity.desc' }),
+      // TV by genre
+      tmdbClient.discoverTV({ with_genres: 10759, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_genres: 35, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_genres: 18, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_genres: 10765, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_genres: 16, sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_genres: 10764, sort_by: 'popularity.desc' }),
+      // By language
+      tmdbClient.discoverTV({ with_original_language: 'ko', sort_by: 'popularity.desc' }),
+      tmdbClient.discoverTV({ with_original_language: 'ja', sort_by: 'popularity.desc' }),
+      tmdbClient.discoverMovies({ with_original_language: 'es', sort_by: 'popularity.desc' }),
+      // Audiences
+      tmdbClient.discoverMovies({ with_genres: 10751, sort_by: 'popularity.desc', 'vote_average.gte': 6.5 }),
+      // Collections
+      tmdbClient.discoverMovies({ sort_by: 'popularity.desc', 'primary_release_date.lte': '1999-12-31', 'vote_average.gte': 7 }),
+      tmdbClient.discoverMovies({ sort_by: 'vote_average.desc', 'vote_count.gte': 500, 'vote_average.gte': 7.5 }),
+    ])
+
+    // ============ Transform to MediaItem ============
+    const toItems = (d: any): MediaItem[] => d.results.map(convertToMediaItem)
+
+    const trendingItems = toItems(trendingData)
+    const popularMovies = toItems(popularMoviesData)
+    const popularTV = toItems(popularTVData)
+    const topRatedMovies = toItems(topRatedMoviesData)
+    const topRatedTV = toItems(topRatedTVData)
+    const upcomingMovies = toItems(upcomingMoviesData)
+    const nowPlayingMovies = toItems(nowPlayingMoviesData)
+    const actionMovies = toItems(actionMoviesData)
+    const comedyMovies = toItems(comedyMoviesData)
+    const horrorMovies = toItems(horrorMoviesData)
+    const romanceMovies = toItems(romanceMoviesData)
+    const scifiMovies = toItems(scifiMoviesData)
+    const animationMovies = toItems(animationMoviesData)
+    const documentaryMovies = toItems(documentaryMoviesData)
+    const familyMovies = toItems(familyMoviesData)
+    const thrillerMovies = toItems(thrillerMoviesData)
+    const actionTV = toItems(actionTVData)
+    const comedyTV = toItems(comedyTVData)
+    const dramaTV = toItems(dramaTVData)
+    const scifiTV = toItems(scifiTVData)
+    const animationTV = toItems(animationTVData)
+    const realityTV = toItems(realityTVData)
+    const koreanTV = toItems(koreanTVData)
+    const japaneseTV = toItems(japaneseTVData)
+    const spanishMovies = toItems(spanishMoviesData)
+    const kidsMovies = toItems(kidsMoviesData)
+    const classicsMovies = toItems(classicsMoviesData)
+    const hiddenGemsMovies = toItems(hiddenGemsMoviesData)
+
+    const heroItems = trendingItems.slice(0, 5)
+    const top10Movies = popularMovies.slice(0, 10)
+    const top10TV = popularTV.slice(0, 10)
+
+    // ============ Render ============
+    return (
+      <div className="min-h-screen bg-cinevin-dark page-transition">
+        {heroItems.length > 0 && <HeroCarousel items={heroItems} />}
+
+        <div className="space-y-10 pb-12 pt-8">
+          {/* ================================================
+              TOP SECTION
+          ================================================ */}
+          <ContinueWatchingRow />
+
+          <LandscapeRow
+            title="Today's Top Picks for You"
+            items={popularMovies.slice(0, 12)}
+            seeAllLink="/movies"
+            showRecentlyAdded
+          />
+
+          <Top10PortraitRow
+            title="Top 10 Movies Today"
+            items={top10Movies}
+            seeAllLink="/movies"
+            showRecentlyAdded
+          />
+
+          <LandscapeRow
+            title="Trending Now"
+            items={trendingItems.slice(1, 13)}
+            seeAllLink="/trending"
+          />
+
+          <Top10PortraitRow
+            title="Top 10 TV Shows Today"
+            items={top10TV}
+            seeAllLink="/tv"
+            showRecentlyAdded
+          />
+
+          <LandscapeRow
+            title="New Releases"
+            items={nowPlayingMovies.slice(0, 12)}
+            seeAllLink="/movies?sort=now-playing"
+          />
+
+          <LandscapeRow
+            title="Coming Soon"
+            items={upcomingMovies.slice(0, 12)}
+            seeAllLink="/movies?sort=upcoming"
+          />
+
+          {/* ================================================
+              POPULAR
+          ================================================ */}
+          <LandscapeRow
+            title="Popular Movies"
+            items={popularMovies.slice(0, 12)}
+            seeAllLink="/movies"
+          />
+
+          <LandscapeRow
+            title="Popular TV Shows"
+            items={popularTV.slice(0, 12)}
+            seeAllLink="/tv"
+          />
+
+          {/* ================================================
+              TOP RATED
+          ================================================ */}
+          <LandscapeRow
+            title="Critically Acclaimed Movies"
+            items={topRatedMovies.slice(0, 12)}
+            seeAllLink="/movies?sort=top-rated"
+          />
+
+          <LandscapeRow
+            title="Critically Acclaimed TV Shows"
+            items={topRatedTV.slice(0, 12)}
+            seeAllLink="/tv?sort=top-rated"
+          />
+
+          {/* ================================================
+              BY GENRE â€” MOVIES
+          ================================================ */}
+          <LandscapeRow
+            title="Action & Adventure Movies"
+            items={actionMovies.slice(0, 12)}
+            seeAllLink="/genres/28?type=movie"
+          />
+
+          <LandscapeRow
+            title="Comedy Movies"
+            items={comedyMovies.slice(0, 12)}
+            seeAllLink="/genres/35?type=movie"
+          />
+
+          <LandscapeRow
+            title="Horror Movies"
+            items={horrorMovies.slice(0, 12)}
+            seeAllLink="/genres/27?type=movie"
+          />
+
+          <LandscapeRow
+            title="Romantic Movies"
+            items={romanceMovies.slice(0, 12)}
+            seeAllLink="/genres/10749?type=movie"
+          />
+
+          <LandscapeRow
+            title="Science Fiction Movies"
+            items={scifiMovies.slice(0, 12)}
+            seeAllLink="/genres/878?type=movie"
+          />
+
+          <LandscapeRow
+            title="Thriller Movies"
+            items={thrillerMovies.slice(0, 12)}
+            seeAllLink="/genres/53?type=movie"
+          />
+
+          <LandscapeRow
+            title="Animated Movies"
+            items={animationMovies.slice(0, 12)}
+            seeAllLink="/genres/16?type=movie"
+          />
+
+          <LandscapeRow
+            title="Family Movies"
+            items={familyMovies.slice(0, 12)}
+            seeAllLink="/genres/10751?type=movie"
+          />
+
+          <LandscapeRow
+            title="Documentary Movies"
+            items={documentaryMovies.slice(0, 12)}
+            seeAllLink="/genres/99?type=movie"
+          />
+
+          {/* ================================================
+              BY GENRE â€” TV
+          ================================================ */}
+          <LandscapeRow
+            title="Action & Adventure TV Shows"
+            items={actionTV.slice(0, 12)}
+            seeAllLink="/genres/10759?type=tv"
+          />
+
+          <LandscapeRow
+            title="Comedy TV Shows"
+            items={comedyTV.slice(0, 12)}
+            seeAllLink="/genres/35?type=tv"
+          />
+
+          <LandscapeRow
+            title="Drama TV Shows"
+            items={dramaTV.slice(0, 12)}
+            seeAllLink="/genres/18?type=tv"
+          />
+
+          <LandscapeRow
+            title="Sci-Fi & Fantasy TV Shows"
+            items={scifiTV.slice(0, 12)}
+            seeAllLink="/genres/10765?type=tv"
+          />
+
+          <LandscapeRow
+            title="Animated TV Shows"
+            items={animationTV.slice(0, 12)}
+            seeAllLink="/genres/16?type=tv"
+          />
+
+          <LandscapeRow
+            title="Reality TV Shows"
+            items={realityTV.slice(0, 12)}
+            seeAllLink="/genres/10764?type=tv"
+          />
+
+          {/* ================================================
+              BY LANGUAGE
+          ================================================ */}
+          <LandscapeRow
+            title="Korean TV Dramas"
+            items={koreanTV.slice(0, 12)}
+            seeAllLink="/browse-languages?lang=ko&tab=tv"
+          />
+
+          <LandscapeRow
+            title="Japanese Anime & TV"
+            items={japaneseTV.slice(0, 12)}
+            seeAllLink="/browse-languages?lang=ja&tab=tv"
+          />
+
+          <LandscapeRow
+            title="Spanish-Language Movies"
+            items={spanishMovies.slice(0, 12)}
+            seeAllLink="/browse-languages?lang=es&tab=movies"
+          />
+
+          {/* ================================================
+              CURATED COLLECTIONS
+          ================================================ */}
+          <LandscapeRow
+            title="Kids & Family Movies"
+            items={kidsMovies.slice(0, 12)}
+            seeAllLink="/genres/10751?type=movie"
+          />
+
+          <LandscapeRow
+            title="Classic Movies (Pre-2000)"
+            items={classicsMovies.slice(0, 12)}
+            seeAllLink="/movies?year=1999"
+          />
+
+          <LandscapeRow
+            title="Hidden Gems â€” Highly Rated"
+            items={hiddenGemsMovies.slice(0, 12)}
+            seeAllLink="/movies?sort=top-rated"
+          />
+        </div>
+      </div>
+    )
+  } catch (error) {
+    console.error('HomePage error:', error)
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-cinevin-dark">
+        <div className="text-center">
+          <h1 className="mb-4 text-2xl font-bold text-white">
+            Unable to Load Content
+          </h1>
+          <p className="mb-4 text-cinevin-text-dim">
+            Please check your connection and try again.
+          </p>
+          <form action="/" method="GET">
+            <button
+              type="submit"
+              className="rounded bg-cinevin-red px-6 py-2 text-white transition hover:bg-cinevin-red-hover"
+            >
+              Retry
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\GenreCard\index.tsx =====
+'use client'
+
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { cn } from '@/lib/utils/cn'
+
+interface GenreCardProps {
+  id: number
+  name: string
+  mediaType: 'movie' | 'tv'
+  className?: string
+}
+
+export function GenreCard({ id, name, mediaType, className }: GenreCardProps) {
+  const href =
+    mediaType === 'movie'
+      ? `/genres/${id}?type=movie`
+      : `/genres/${id}?type=tv`
+
+  // Generate a subtle gradient based on the genre id
+  const hue = (id * 47) % 360
+  const gradient = `linear-gradient(135deg, hsl(${hue}, 55%, 22%) 0%, hsl(${
+    (hue + 40) % 360
+  }, 60%, 12%) 100%)`
+
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'group relative flex aspect-[16/9] items-end overflow-hidden rounded-lg p-4',
+        'transition-transform duration-300 hover:scale-[1.03]',
+        className
+      )}
+      style={{ background: gradient }}
+    >
+      <div className="absolute inset-0 bg-black/20 transition-opacity group-hover:bg-black/10" />
+
+      <div className="relative z-10 flex w-full items-center justify-between">
+        <span className="text-lg font-bold text-white drop-shadow-lg">
+          {name}
+        </span>
+        <ArrowRight className="h-5 w-5 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+      </div>
+
+      <div className="absolute right-3 top-3 text-[10px] font-bold uppercase tracking-widest text-white/60">
+        {mediaType === 'movie' ? 'Movies' : 'TV'}
+      </div>
+    </Link>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\LandscapeCard\index.tsx =====
+'use client'
+
+import { useState, useRef, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import {
+  Play,
+  Plus,
+  Check,
+  ThumbsUp,
+  ChevronDown,
+  Volume2,
+} from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import { getBackdropUrl, getPosterUrl } from '@/lib/utils/helpers'
+import { useMyList } from '@/hooks/useMyList'
+import { cn } from '@/lib/utils/cn'
+
+interface LandscapeCardProps {
+  item: MediaItem
+  isRecentlyAdded?: boolean
+  isTopTen?: boolean
+  hasNewEpisode?: boolean
+  className?: string
+}
+
+type PanelAlign = 'left' | 'center' | 'right'
+
+export function LandscapeCard({
+  item,
+  isRecentlyAdded = false,
+  isTopTen = false,
+  hasNewEpisode = false,
+  className,
+}: LandscapeCardProps) {
+  const [isHovered, setIsHovered] = useState(false)
+  const [panelAlign, setPanelAlign] = useState<PanelAlign>('center')
+  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const leaveTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const { isInList, toggle } = useMyList()
+
+  const imageUrl = item.backdropPath
+    ? getBackdropUrl(item.backdropPath, 'medium')
+    : getPosterUrl(item.posterPath, 'large')
+
+  const detailsHref =
+    item.mediaType === 'movie' ? `/movies/${item.id}` : `/tv/${item.id}`
+
+  const watchHref =
+    item.mediaType === 'movie'
+      ? `/watch/movie/${item.id}`
+      : `/watch/tv/${item.id}?season=1&episode=1`
+
+  const inList = isInList(item.id, item.mediaType)
+
+  // Detect whether the panel would overflow the viewport
+  const detectAlignment = useCallback(() => {
+    if (!cardRef.current) return
+    const rect = cardRef.current.getBoundingClientRect()
+    const viewportWidth = window.innerWidth
+    const panelWidth = 380
+    const panelHalf = panelWidth / 2
+    const cardCenterX = rect.left + rect.width / 2
+
+    if (cardCenterX - panelHalf < 16) {
+      setPanelAlign('left')
+    } else if (cardCenterX + panelHalf > viewportWidth - 16) {
+      setPanelAlign('right')
+    } else {
+      setPanelAlign('center')
+    }
+  }, [])
+
+  const handleMouseEnter = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
+    hoverTimerRef.current = setTimeout(() => {
+      detectAlignment()
+      setIsHovered(true)
+    }, 400)
+  }
+
+  const handleMouseLeave = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    leaveTimerRef.current = setTimeout(() => setIsHovered(false), 200)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
+    }
+  }, [])
+
+  const handleMyList = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    toggle({
+      tmdbId: item.id,
+      mediaType: item.mediaType,
+      title: item.title,
+      posterPath: item.posterPath,
+    })
+  }
+
+  const panelPositionClass =
+    panelAlign === 'left'
+      ? 'left-0'
+      : panelAlign === 'right'
+      ? 'right-0'
+      : 'left-1/2 -translate-x-1/2'
+
+  return (
+    <div
+      ref={cardRef}
+      className={cn(
+        'hover-card-wrapper relative',
+        isHovered && 'is-hovered',
+        className
+      )}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Default landscape card */}
+      <Link
+        href={detailsHref}
+        className="relative block overflow-hidden rounded-md"
+        aria-hidden={isHovered}
+      >
+        <div className="relative aspect-video w-full bg-cinevin-surface">
+          {imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={item.title}
+              fill
+              sizes="320px"
+              className="object-cover"
+              loading="lazy"
+              quality={80}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+              <span className="text-cinevin-text-dim text-xs">No image</span>
+            </div>
+          )}
+
+          {isTopTen && (
+            <div className="absolute left-2 top-2 z-10 flex flex-col items-center gap-0.5 rounded-sm bg-cinevin-red px-1.5 py-1 text-[9px] font-black leading-none text-white">
+              <span>TOP</span>
+              <span>10</span>
+            </div>
+          )}
+
+          {hasNewEpisode && (
+                <div className="absolute bottom-0 left-1/2 z-10 flex -translate-x-1/2 gap-1">
+                    <span className="rounded-t-sm bg-cinevin-red px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white shadow-lg">
+                    New Episode
+                    </span>
+                    <span className="rounded-t-sm bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-black shadow-lg">
+                    Watch Now
+                    </span>
+                </div>
+                )}
+
+                {isRecentlyAdded && !hasNewEpisode && (
+                <div className="absolute bottom-0 left-1/2 z-10 -translate-x-1/2 rounded-t-sm bg-cinevin-red px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg">
+                    Recently Added
+                </div>
+                )}
+        </div>
+      </Link>
+
+      {/* Hover panel â€” centered above the card, floats outward */}
+      {isHovered && (
+        <div
+          className={cn(
+            'hover-card-panel absolute top-0',
+            panelPositionClass
+          )}
+          style={{ width: '380px' }}
+        >
+          {/* Landscape image */}
+          <Link href={detailsHref} className="block">
+            <div className="relative aspect-video w-full bg-cinevin-surface">
+              {imageUrl ? (
+                <Image
+                  src={imageUrl}
+                  alt={item.title}
+                  fill
+                  sizes="380px"
+                  className="object-cover"
+                  quality={85}
+                />
+              ) : null}
+
+              {/* C logo top-left */}
+              <div className="absolute left-3 top-3 text-2xl font-black text-cinevin-red drop-shadow-lg">
+                C
+              </div>
+
+              {/* Volume icon top-right */}
+              <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/40 text-white backdrop-blur-sm">
+                <Volume2 className="h-4 w-4" />
+              </div>
+
+              {/* Bottom fade */}
+              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#141414] via-[#141414]/60 to-transparent" />
+            </div>
+          </Link>
+
+          {/* Info & Buttons */}
+          <div className="space-y-3 bg-[#141414] p-4">
+            <div className="flex items-center gap-2">
+              <Link
+                href={watchHref}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/90"
+                aria-label="Play"
+              >
+                <Play className="h-4 w-4 fill-black" strokeWidth={0} />
+              </Link>
+
+              <button
+                onClick={handleMyList}
+                className={cn(
+                  'flex h-10 w-10 items-center justify-center rounded-full border-2 transition',
+                  inList
+                    ? 'border-white bg-white text-black'
+                    : 'border-white/60 bg-black/40 text-white hover:border-white'
+                )}
+                aria-label={inList ? 'Remove from My List' : 'Add to My List'}
+              >
+                {inList ? (
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                ) : (
+                  <Plus className="h-4 w-4" strokeWidth={2.5} />
+                )}
+              </button>
+
+              <button
+                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
+                aria-label="Like"
+              >
+                <ThumbsUp className="h-4 w-4" />
+              </button>
+
+              <Link
+                href={detailsHref}
+                className="ml-auto flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
+                aria-label="More Info"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </Link>
+            </div>
+
+            {/* Title */}
+            <p className="text-sm font-semibold text-white">{item.title}</p>
+
+            {/* Genres */}
+            {item.genres && item.genres.length > 0 && (
+              <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs">
+                {item.genres.slice(0, 3).map((genre, idx) => (
+                  <span
+                    key={genre.id}
+                    className="flex items-center gap-2 text-white/80"
+                  >
+                    {idx > 0 && <span className="text-white/40">â€¢</span>}
+                    {genre.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\LandscapeRow\index.tsx =====
+'use client'
+
+import { useRef, useState, useEffect } from 'react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import { LandscapeCard } from '../LandscapeCard'
+import { cn } from '@/lib/utils/cn'
+
+interface LandscapeRowProps {
+  title: string
+  items: MediaItem[]
+  seeAllLink?: string
+  /** Show "Recently Added" badge on all cards */
+  showRecentlyAdded?: boolean
+  /** Show "TOP 10" small badge on all cards */
+  showTopTen?: boolean
+  className?: string
+}
+
+export function LandscapeRow({
+  title,
+  items,
+  seeAllLink,
+  showRecentlyAdded = true,
+  showTopTen = false,
+  className,
+}: LandscapeRowProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(true)
+
+  const checkScroll = () => {
+    if (!scrollRef.current) return
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+    setCanScrollLeft(scrollLeft > 10)
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10)
+  }
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return
+    const amount = scrollRef.current.clientWidth * 0.8
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -amount : amount,
+      behavior: 'smooth',
+    })
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.addEventListener('scroll', checkScroll)
+    checkScroll()
+    return () => el.removeEventListener('scroll', checkScroll)
+  }, [items])
+
+  if (items.length === 0) return null
+
+  return (
+    <section className={cn('space-y-4', className)}>
+      {/* Header */}
+      <div className="container-cinevin flex items-center justify-between">
+        <h2 className="text-xl font-bold text-white md:text-2xl">{title}</h2>
+        {seeAllLink && (
+          <Link
+            href={seeAllLink}
+            className="text-sm text-cinevin-text-muted transition hover:text-white"
+          >
+            See All â†’
+          </Link>
+        )}
+      </div>
+
+      {/* Row */}
+      <div className="group relative">
+        <button
+          onClick={() => scroll('left')}
+          className={cn(
+            'absolute left-0 top-1/2 z-20 hidden -translate-y-1/2 rounded-r-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollLeft
+              ? 'opacity-0 group-hover:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          className="scrollbar-hide flex gap-3 overflow-x-auto px-4 pb-2 md:px-[4%]"
+        >
+          {items.map((item) => (
+            <div
+              key={`${item.mediaType}-${item.id}`}
+              className="w-[280px] flex-none md:w-[320px]"
+            >
+              <LandscapeCard
+                item={item}
+                isRecentlyAdded={showRecentlyAdded}
+                isTopTen={showTopTen}
+              />
+            </div>
+          ))}
+        </div>
+
+        <button
+          onClick={() => scroll('right')}
+          className={cn(
+            'absolute right-0 top-1/2 z-20 hidden -translate-y-1/2 rounded-l-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollRight
+              ? 'opacity-0 group-hover:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\MediaCard\index.tsx =====
+'use client'
+
+import { useState, useRef, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import {
+  Play,
+  Plus,
+  Check,
+  ThumbsUp,
+  ChevronDown,
+  Volume2,
+} from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import {
+  getPosterUrl,
+  getBackdropUrl,
+  formatYear,
+  formatRuntime,
+} from '@/lib/utils/helpers'
+import { Rating } from '@/components/ui/Rating'
+import { useMyList } from '@/hooks/useMyList'
+import { cn } from '@/lib/utils/cn'
+
+interface MediaCardProps {
+  item: MediaItem
+  size?: 'small' | 'medium' | 'large'
+  className?: string
+  index?: number
+}
+
+type PanelAlign = 'left' | 'center' | 'right'
+
+export function MediaCard({
+  item,
+  size = 'medium',
+  className,
+  index = 0,
+}: MediaCardProps) {
+  const [isHovered, setIsHovered] = useState(false)
+  const [panelAlign, setPanelAlign] = useState<PanelAlign>('center')
+  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const leaveTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const { isInList, toggle } = useMyList()
+
+  const posterUrl = item.posterPath
+    ? `https://image.tmdb.org/t/p/${size === 'large' ? 'w500' : 'w342'}${item.posterPath}`
+    : null
+
+  const backdropUrl = item.backdropPath
+    ? getBackdropUrl(item.backdropPath, 'medium')
+    : null
+
+  const year = item.releaseDate
+    ? formatYear(item.releaseDate)
+    : item.firstAirDate
+    ? formatYear(item.firstAirDate)
+    : null
+
+  const title = item.title || 'Unknown Title'
+  const inList = isInList(item.id, item.mediaType)
+
+  const detailsHref =
+    item.mediaType === 'movie' ? `/movies/${item.id}` : `/tv/${item.id}`
+
+  const watchHref =
+    item.mediaType === 'movie'
+      ? `/watch/movie/${item.id}`
+      : `/watch/tv/${item.id}?season=1&episode=1`
+
+  // Determine panel alignment based on card position in viewport
+  const detectAlignment = useCallback(() => {
+    if (!cardRef.current) return
+    const rect = cardRef.current.getBoundingClientRect()
+    const viewportWidth = window.innerWidth
+    const panelWidth = 340
+    const panelHalf = panelWidth / 2
+
+    // Card's center X
+    const cardCenterX = rect.left + rect.width / 2
+
+    // Would the centered panel go off-screen?
+    if (cardCenterX - panelHalf < 16) {
+      setPanelAlign('left')
+    } else if (cardCenterX + panelHalf > viewportWidth - 16) {
+      setPanelAlign('right')
+    } else {
+      setPanelAlign('center')
+    }
+  }, [])
+
+  const handleMouseEnter = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
+    hoverTimerRef.current = setTimeout(() => {
+      detectAlignment()
+      setIsHovered(true)
+    }, 400)
+  }
+
+  const handleMouseLeave = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    leaveTimerRef.current = setTimeout(() => setIsHovered(false), 200)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
+    }
+  }, [])
+
+  const handleMyList = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    toggle({
+      tmdbId: item.id,
+      mediaType: item.mediaType,
+      title: item.title,
+      posterPath: item.posterPath,
+      releaseYear: year ? parseInt(year) : undefined,
+    })
+  }
+
+  // Position classes based on alignment
+  const panelPositionClass =
+    panelAlign === 'left'
+      ? 'left-0'
+      : panelAlign === 'right'
+      ? 'right-0'
+      : 'left-1/2 -translate-x-1/2'
+
+  return (
+    <div
+      ref={cardRef}
+      className={cn(
+        'hover-card-wrapper relative fade-in',
+        isHovered && 'is-hovered',
+        className
+      )}
+      style={{ animationDelay: `${index * 40}ms` }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Default card */}
+      <Link
+        href={detailsHref}
+        className="block overflow-hidden rounded-md"
+        aria-hidden={isHovered}
+      >
+        <div className="relative" style={{ aspectRatio: '2/3' }}>
+          {posterUrl ? (
+            <Image
+              src={posterUrl}
+              alt={title}
+              fill
+              sizes="200px"
+              className="object-cover"
+              loading="lazy"
+              quality={80}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+              <svg
+                className="h-12 w-12 text-cinevin-text-dim"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
+      </Link>
+
+      {/* Hover panel â€” Netflix style, centered by default */}
+      {isHovered && (
+        <div
+          className={cn(
+            'hover-card-panel absolute top-0',
+            panelPositionClass
+          )}
+          style={{ width: '340px' }}
+        >
+          {/* Landscape image */}
+          <Link href={detailsHref} className="block">
+            <div className="relative aspect-video w-full bg-cinevin-surface">
+              {backdropUrl ? (
+                <Image
+                  src={backdropUrl}
+                  alt={title}
+                  fill
+                  sizes="340px"
+                  className="object-cover"
+                  quality={85}
+                />
+              ) : posterUrl ? (
+                <Image
+                  src={posterUrl}
+                  alt={title}
+                  fill
+                  sizes="340px"
+                  className="object-cover"
+                  quality={85}
+                />
+              ) : null}
+
+              {/* Red C logo top-left */}
+              <div className="absolute left-3 top-3 text-2xl font-black text-cinevin-red drop-shadow-lg">
+                C
+              </div>
+
+              {/* Volume icon top-right */}
+              <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/40 text-white backdrop-blur-sm">
+                <Volume2 className="h-4 w-4" />
+              </div>
+
+              {/* Bottom fade */}
+              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#141414] via-[#141414]/60 to-transparent" />
+            </div>
+          </Link>
+
+          {/* Info & Buttons */}
+          <div className="space-y-3 bg-[#141414] p-4">
+            {/* Action row */}
+            <div className="flex items-center gap-2">
+              <Link
+                href={watchHref}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/90"
+                aria-label="Play"
+              >
+                <Play className="h-4 w-4 fill-black" strokeWidth={0} />
+              </Link>
+
+              <button
+                onClick={handleMyList}
+                className={cn(
+                  'flex h-10 w-10 items-center justify-center rounded-full border-2 transition',
+                  inList
+                    ? 'border-white bg-white text-black'
+                    : 'border-white/60 bg-black/40 text-white hover:border-white'
+                )}
+                aria-label={inList ? 'Remove from My List' : 'Add to My List'}
+              >
+                {inList ? (
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                ) : (
+                  <Plus className="h-4 w-4" strokeWidth={2.5} />
+                )}
+              </button>
+
+              <button
+                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
+                aria-label="Like"
+              >
+                <ThumbsUp className="h-4 w-4" />
+              </button>
+
+              <Link
+                href={detailsHref}
+                className="ml-auto flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/60 bg-black/40 text-white transition hover:border-white"
+                aria-label="More Info"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </Link>
+            </div>
+
+            {/* Episode info (TV) */}
+            {item.mediaType === 'tv' && (
+              <p className="text-xs text-white/90">
+                <span className="font-semibold">S1:E1</span>{' '}
+                <span className="text-white/70">"Episode 1"</span>
+              </p>
+            )}
+
+            {/* Metadata */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded border border-white/40 px-1.5 py-0.5 font-semibold text-white/90">
+                13+
+              </span>
+              {year && (
+                <span className="font-semibold text-white/90">{year}</span>
+              )}
+              {item.mediaType === 'movie' && item.runtime && (
+                <span className="font-semibold text-white/90">
+                  {formatRuntime(item.runtime)}
+                </span>
+              )}
+              <Rating rating={item.voteAverage} size="sm" showValue={false} />
+            </div>
+
+            {/* Title */}
+            <p className="text-sm font-semibold text-white">{title}</p>
+
+            {/* Genres */}
+            {item.genres && item.genres.length > 0 && (
+              <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs">
+                {item.genres.slice(0, 3).map((genre, idx) => (
+                  <span
+                    key={genre.id}
+                    className="flex items-center gap-2 text-white/80"
+                  >
+                    {idx > 0 && <span className="text-white/40">â€¢</span>}
+                    {genre.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\MediaRow\index.tsx =====
+'use client'
+
+import { useRef, useState, useEffect } from 'react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import { MediaCard } from '../MediaCard'
+import { cn } from '@/lib/utils/cn'
+
+interface MediaRowProps {
+  title: string
+  items: MediaItem[]
+  seeAllLink?: string
+  className?: string
+  loading?: boolean
+}
+
+export function MediaRow({
+  title,
+  items,
+  seeAllLink,
+  className,
+  loading,
+}: MediaRowProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(true)
+
+  const checkScroll = () => {
+    if (!scrollRef.current) return
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+    setCanScrollLeft(scrollLeft > 10)
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10)
+  }
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return
+    const amount = scrollRef.current.clientWidth * 0.8
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -amount : amount,
+      behavior: 'smooth',
+    })
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.addEventListener('scroll', checkScroll)
+    checkScroll()
+    return () => el.removeEventListener('scroll', checkScroll)
+  }, [items])
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="container-cinevin">
+          <h2 className="text-xl font-bold text-white">{title}</h2>
+        </div>
+        <div className="flex gap-4 overflow-hidden px-4 md:px-[4%]">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="aspect-[2/3] w-[160px] flex-none animate-pulse rounded-md bg-cinevin-surface md:w-[200px]"
+            />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (items.length === 0) return null
+
+  return (
+    <section className={cn('relative space-y-4', className)}>
+      <div className="container-cinevin flex items-center justify-between">
+        <h2 className="text-xl font-bold text-white md:text-2xl">{title}</h2>
+        {seeAllLink && (
+          <Link
+            href={seeAllLink}
+            className="text-sm text-cinevin-text-muted transition hover:text-white"
+          >
+            See All â†’
+          </Link>
+        )}
+      </div>
+
+      <div className="group/row relative">
+        {/* Left scroll button */}
+        <button
+          onClick={() => scroll('left')}
+          className={cn(
+            'absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-r-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollLeft
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+
+        {/* 
+          IMPORTANT: 
+          - `overflow-x-auto` for horizontal scrolling
+          - `overflow-y-visible` would clip, so we can't have it
+          - Instead: extra padding-y gives the hover panel room to expand
+        */}
+        <div
+          ref={scrollRef}
+          className="scrollbar-hide flex gap-3 overflow-x-auto overflow-y-visible px-4 py-8 md:px-[4%]"
+        >
+          {items.map((item, index) => (
+            <div
+              key={`${item.mediaType}-${item.id}`}
+              className="w-[160px] flex-none md:w-[200px]"
+            >
+              <MediaCard item={item} size="medium" index={index} />
+            </div>
+          ))}
+        </div>
+
+        {/* Right scroll button */}
+        <button
+          onClick={() => scroll('right')}
+          className={cn(
+            'absolute right-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-l-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollRight
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\Top10Card\index.tsx =====
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { MediaItem } from '@/types/media'
+import { getBackdropUrl, getPosterUrl } from '@/lib/utils/helpers'
+import { cn } from '@/lib/utils/cn'
+
+interface Top10CardProps {
+  item: MediaItem
+  rank: number
+  isRecentlyAdded?: boolean
+  className?: string
+}
+
+export function Top10Card({
+  item,
+  rank,
+  isRecentlyAdded = false,
+  className,
+}: Top10CardProps) {
+  const [isHovered, setIsHovered] = useState(false)
+
+  const imageUrl = item.backdropPath
+    ? getBackdropUrl(item.backdropPath, 'medium')
+    : getPosterUrl(item.posterPath, 'large')
+
+  const detailsHref =
+    item.mediaType === 'movie' ? `/movies/${item.id}` : `/tv/${item.id}`
+
+  return (
+    <Link
+      href={detailsHref}
+      className={cn('group relative flex flex-none items-end', className)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      aria-label={`Rank ${rank}: ${item.title}`}
+    >
+      <div className="relative flex items-end">
+        {/*
+          Giant rank number â€” height matches card height exactly.
+          The card (~200px tall) means the number should be ~200px tall.
+          Use line-height:1 and font-size ~200px so the glyph fits inside.
+        */}
+        <div
+          className={cn(
+            'pointer-events-none relative z-0 select-none font-black',
+            'text-[200px] md:text-[240px]', // â† bigger, but line-height:1 keeps box tight
+            'leading-none',
+            'text-transparent',
+            '[-webkit-text-stroke:4px_rgba(150,150,150,0.5)]',
+            'md:[-webkit-text-stroke:5px_rgba(150,150,150,0.5)]',
+            'transition-all duration-300',
+            '-mr-[40%]',
+            isHovered && 'opacity-40'
+          )}
+          style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
+          aria-hidden="true"
+        >
+          {rank}
+        </div>
+
+        {/* Card â€” landscape 16:9 */}
+        <div
+          className={cn(
+            'relative z-10 aspect-video w-[180px] flex-shrink-0 overflow-hidden rounded-md bg-cinevin-surface md:w-[220px]',
+            'transition-all duration-300',
+            isHovered && 'scale-[1.05] shadow-2xl shadow-black/80'
+          )}
+        >
+          {imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={item.title}
+              fill
+              sizes="220px"
+              className="object-cover"
+              loading="lazy"
+              quality={80}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+              <span className="text-cinevin-text-dim text-xs">No image</span>
+            </div>
+          )}
+
+          {isRecentlyAdded && (
+            <div className="absolute bottom-0 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-t-sm bg-cinevin-red px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg">
+              Recently Added
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\Top10PortraitCard\index.tsx =====
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { MediaItem } from '@/types/media'
+import { getPosterUrl } from '@/lib/utils/helpers'
+import { cn } from '@/lib/utils/cn'
+
+interface Top10PortraitCardProps {
+  item: MediaItem
+  rank: number
+  isRecentlyAdded?: boolean
+  hasNewEpisode?: boolean
+  className?: string
+}
+
+export function Top10PortraitCard({
+  item,
+  rank,
+  isRecentlyAdded = false,
+  hasNewEpisode = false,
+  className,
+}: Top10PortraitCardProps) {
+  const [isHovered, setIsHovered] = useState(false)
+
+  const posterUrl = getPosterUrl(item.posterPath, 'large')
+
+  const detailsHref =
+    item.mediaType === 'movie' ? `/movies/${item.id}` : `/tv/${item.id}`
+
+  return (
+    <Link
+      href={detailsHref}
+      className={cn(
+        'group relative flex flex-none items-end',
+        className
+      )}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      aria-label={`Rank ${rank}: ${item.title}`}
+    >
+      {/*
+        Fixed-size container.
+        - Width  = number width (110px) + gap + poster width (170px) 
+        - Poster overlaps the right ~55% of the number
+      */}
+      <div className="relative h-[255px] w-[240px] md:h-[315px] md:w-[290px]">
+        {/* Giant outlined rank number â€” anchored to bottom-left */}
+        <span
+          className={cn(
+            'pointer-events-none absolute bottom-[-6px] left-0 select-none font-black',
+            'text-[280px] md:text-[340px]',
+            'leading-none',
+            'text-transparent',
+            '[-webkit-text-stroke:3px_rgba(120,120,120,0.5)]',
+            'md:[-webkit-text-stroke:4px_rgba(120,120,120,0.5)]',
+            'transition-opacity duration-300',
+            isHovered && 'opacity-25'
+          )}
+          style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
+          aria-hidden="true"
+        >
+          {rank}
+        </span>
+
+        {/* Poster â€” anchored to bottom-right of container */}
+        <div
+          className={cn(
+            'absolute bottom-0 right-0 z-10',
+            'aspect-[2/3] w-[150px] md:w-[180px]',
+            'overflow-hidden rounded-md bg-cinevin-surface',
+            'transition-all duration-300',
+            isHovered && 'scale-[1.03] shadow-2xl shadow-black/80'
+          )}
+        >
+          {posterUrl ? (
+            <Image
+              src={posterUrl}
+              alt={item.title}
+              fill
+              sizes="180px"
+              className="object-cover"
+              loading="lazy"
+              quality={80}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-cinevin-surface">
+              <span className="text-cinevin-text-dim text-xs">No image</span>
+            </div>
+          )}
+
+          {hasNewEpisode && (
+            <div className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1">
+              <span className="whitespace-nowrap rounded-sm bg-cinevin-red px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-lg">
+                New Episode
+              </span>
+              <span className="whitespace-nowrap rounded-sm bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black shadow-lg">
+                Watch Now
+              </span>
+            </div>
+          )}
+
+          {isRecentlyAdded && !hasNewEpisode && (
+            <div className="absolute bottom-0 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-t-sm bg-cinevin-red px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white shadow-lg">
+              Recently Added
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\Top10PortraitRow\index.tsx =====
+'use client'
+
+import { useRef, useState, useEffect } from 'react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import { Top10PortraitCard } from '../Top10PortraitCard'
+import { cn } from '@/lib/utils/cn'
+
+interface Top10PortraitRowProps {
+  title: string
+  items: MediaItem[]
+  seeAllLink?: string
+  showRecentlyAdded?: boolean
+  className?: string
+}
+
+export function Top10PortraitRow({
+  title,
+  items,
+  seeAllLink,
+  showRecentlyAdded = true,
+  className,
+}: Top10PortraitRowProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(true)
+
+  const checkScroll = () => {
+    if (!scrollRef.current) return
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+    setCanScrollLeft(scrollLeft > 10)
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10)
+  }
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return
+    const amount = scrollRef.current.clientWidth * 0.8
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -amount : amount,
+      behavior: 'smooth',
+    })
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.addEventListener('scroll', checkScroll)
+    checkScroll()
+    return () => el.removeEventListener('scroll', checkScroll)
+  }, [items])
+
+  const top10 = items.slice(0, 10)
+  if (top10.length === 0) return null
+
+  return (
+    <section className={cn('space-y-4', className)}>
+      <div className="container-cinevin flex items-center justify-between">
+        <h2 className="text-xl font-bold text-white md:text-2xl">{title}</h2>
+        {seeAllLink && (
+          <Link
+            href={seeAllLink}
+            className="text-sm text-cinevin-text-muted transition hover:text-white"
+          >
+            See All â†’
+          </Link>
+        )}
+      </div>
+
+      <div className="group/row relative">
+        <button
+          onClick={() => scroll('left')}
+          className={cn(
+            'absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-r-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollLeft
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          className="scrollbar-hide flex gap-4 overflow-x-auto px-4 py-6 md:px-[4%]"
+        >
+          {top10.map((item, index) => (
+            <Top10PortraitCard
+              key={`${item.mediaType}-${item.id}`}
+              item={item}
+              rank={index + 1}
+              isRecentlyAdded={showRecentlyAdded}
+            />
+          ))}
+        </div>
+
+        <button
+          onClick={() => scroll('right')}
+          className={cn(
+            'absolute right-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-l-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollRight
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+===== C:\Users\Melvin\Documents\cineva\cineva\src\components\media\Top10Row\index.tsx =====
+'use client'
+
+import { useRef, useState, useEffect } from 'react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { MediaItem } from '@/types/media'
+import { Top10Card } from '../Top10Card'
+import { cn } from '@/lib/utils/cn'
+
+interface Top10RowProps {
+  title: string
+  items: MediaItem[]
+  seeAllLink?: string
+  showRecentlyAdded?: boolean
+  className?: string
+}
+
+export function Top10Row({
+  title,
+  items,
+  seeAllLink,
+  showRecentlyAdded = true,
+  className,
+}: Top10RowProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(true)
+
+  const checkScroll = () => {
+    if (!scrollRef.current) return
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
+    setCanScrollLeft(scrollLeft > 10)
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10)
+  }
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return
+    const amount = scrollRef.current.clientWidth * 0.8
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -amount : amount,
+      behavior: 'smooth',
+    })
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.addEventListener('scroll', checkScroll)
+    checkScroll()
+    return () => el.removeEventListener('scroll', checkScroll)
+  }, [items])
+
+  const top10 = items.slice(0, 10)
+  if (top10.length === 0) return null
+
+  return (
+    <section className={cn('space-y-4', className)}>
+      <div className="container-cinevin flex items-center justify-between">
+        <h2 className="text-xl font-bold text-white md:text-2xl">{title}</h2>
+        {seeAllLink && (
+          <Link
+            href={seeAllLink}
+            className="text-sm text-cinevin-text-muted transition hover:text-white"
+          >
+            See All â†’
+          </Link>
+        )}
+      </div>
+
+      <div className="group/row relative">
+        <button
+          onClick={() => scroll('left')}
+          className={cn(
+            'absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-r-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollLeft
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+
+        {/*
+          Overflow-x-auto for horizontal scroll.
+          Left padding gives the rank numbers room.
+          Right padding creates gap.
+        */}
+        <div
+          ref={scrollRef}
+          className="scrollbar-hide flex gap-4 overflow-x-auto px-4 py-6 md:px-[4%]"
+        >
+          {top10.map((item, index) => (
+            <Top10Card
+              key={`${item.mediaType}-${item.id}`}
+              item={item}
+              rank={index + 1}
+              isRecentlyAdded={showRecentlyAdded}
+            />
+          ))}
+        </div>
+
+        <button
+          onClick={() => scroll('right')}
+          className={cn(
+            'absolute right-0 top-1/2 z-30 hidden -translate-y-1/2 rounded-l-lg bg-black/70 p-2 text-white backdrop-blur-sm transition md:block',
+            canScrollRight
+              ? 'opacity-0 group-hover/row:opacity-100'
+              : 'pointer-events-none opacity-0'
+          )}
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    </section>
+  )
+}

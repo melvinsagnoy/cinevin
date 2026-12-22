@@ -26,7 +26,10 @@ async function fetchFromTMDB<T>(
     })
   }
 
-  const response = await fetch(url.toString(), { headers })
+  const response = await fetch(url.toString(), {
+    headers,
+    next: { revalidate: 3600 }, // refresh data about every hour
+  })
 
   if (!response.ok) {
     const errorText = await response.text()
@@ -75,6 +78,11 @@ export const tmdbClient = {
   getMovieImages: async (id: number) =>
     fetchFromTMDB<{ backdrops: any[]; posters: any[] }>(`/movie/${id}/images`),
 
+
+    getMovieVideos: async (id: number) =>
+    fetchFromTMDB<{ results: any[] }>(`/movie/${id}/videos`),
+
+    
   // ===== TV =====
   getPopularTV: async (page: number = 1) =>
     fetchFromTMDB<TMDBListResponse<TMDBTVShow>>('/tv/popular', { page }),

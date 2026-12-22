@@ -44,16 +44,26 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
+  // Lets iPhone Safari show the press effect
+  useEffect(() => {
+    const noop = () => {}
+    document.addEventListener('touchstart', noop, { passive: true })
+    return () => document.removeEventListener('touchstart', noop)
+  }, [])
+
   const solid = isScrolled || isSearchOpen || isMenuOpen
+
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname.startsWith(href)
 
   return (
     <>
       <nav
         className={cn(
-          'fixed inset-x-0 top-0 z-nav transition-colors duration-300',
+          'fixed inset-x-0 top-0 z-nav border-b transition-all duration-500',
           solid
-            ? 'bg-cinevin-dark border-b border-cinevin-border'
-            : 'gradient-nav'
+            ? 'border-white/10 bg-cinevin-dark/90 shadow-lg shadow-black/40 backdrop-blur-xl'
+            : 'gradient-nav border-transparent'
         )}
       >
         <div className="container-cinevin flex h-14 items-center justify-between md:h-16">
@@ -61,40 +71,33 @@ export function Navbar() {
             <Logo size="md" />
 
             <div className="hidden items-center gap-1 lg:flex">
-              {navigation.main.map(item => {
-                const isActive =
-                  item.href === '/'
-                    ? pathname === '/'
-                    : pathname.startsWith(item.href)
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'text-white'
-                        : 'text-cinevin-text-muted hover:text-white'
-                    )}
-                  >
-                    {item.name}
-                  </Link>
-                )
-              })}
+              {navigation.main.map(item => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    'relative px-3 py-2 text-sm transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-cinevin-red after:transition-transform after:duration-300',
+                    isActive(item.href)
+                      ? 'font-semibold text-white after:scale-x-100'
+                      : 'font-medium text-white/65 after:scale-x-0 hover:text-white hover:after:scale-x-100'
+                  )}
+                >
+                  {item.name}
+                </Link>
+              ))}
             </div>
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
             <button
-              onClick={() => setIsSearchOpen(v => !v)}
+              onClick={() => {
+                setIsMenuOpen(false)
+                setIsSearchOpen(v => !v)
+              }}
               aria-label={isSearchOpen ? 'Close search' : 'Open search'}
-              className="flex h-10 w-10 items-center justify-center rounded-md text-cinevin-text-muted transition hover:bg-white/10 hover:text-white"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
             >
-              {isSearchOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Search className="h-5 w-5" />
-              )}
+              {isSearchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
 
             <div className="hidden md:block">
@@ -102,18 +105,22 @@ export function Navbar() {
             </div>
 
             <button
-              onClick={() => setIsMenuOpen(v => !v)}
+              onClick={() => {
+                setIsSearchOpen(false)
+                setIsMenuOpen(v => !v)
+              }}
               aria-label="Menu"
-              className="flex h-10 w-10 items-center justify-center rounded-md text-cinevin-text-muted transition hover:bg-white/10 hover:text-white lg:hidden"
+              aria-expanded={isMenuOpen}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
         {/* Search dropdown — no overflow-hidden so suggestions escape */}
         {isSearchOpen && (
-          <div className="relative border-t border-cinevin-border bg-cinevin-dark p-4 shadow-2xl shadow-black/60">
+          <div className="relative border-t border-white/10 p-4">
             <div className="container-cinevin mx-auto max-w-4xl">
               <SearchBar onClose={() => setIsSearchOpen(false)} autoFocus />
             </div>
@@ -123,32 +130,28 @@ export function Navbar() {
         {/* Mobile menu */}
         <div
           className={cn(
-            'overflow-hidden border-t border-cinevin-border bg-cinevin-dark transition-all duration-300 lg:hidden',
-            isMenuOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+            'overflow-y-auto transition-all duration-300 lg:hidden',
+            isMenuOpen
+              ? 'visible max-h-[75vh] border-t border-white/10 opacity-100'
+              : 'invisible max-h-0 opacity-0'
           )}
         >
-          <div className="container-cinevin flex flex-col py-2">
-            {navigation.main.map(item => {
-              const isActive =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    'rounded-md px-3 py-3 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'text-white'
-                      : 'text-cinevin-text-muted hover:bg-white/5 hover:text-white'
-                  )}
-                >
-                  {item.name}
-                </Link>
-              )
-            })}
-            <div className="border-t border-cinevin-border pt-2 md:hidden">
+          <div className="container-cinevin flex flex-col gap-1 py-3">
+            {navigation.main.map(item => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'rounded-lg border-l-4 px-4 py-3 text-base font-medium transition-colors',
+                  isActive(item.href)
+                    ? 'border-cinevin-red bg-white/10 text-white'
+                    : 'border-transparent text-white/65 hover:bg-white/5 hover:text-white'
+                )}
+              >
+                {item.name}
+              </Link>
+            ))}
+            <div className="border-t border-white/10 pt-2 md:hidden">
               <NavbarMyListButton />
             </div>
           </div>
